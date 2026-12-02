@@ -19,6 +19,11 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /></svg>
       <span>Vacaciones</span>
     </button>
+    <button type="button" class="nav-item" [class.active]="tab === 'salidas'"
+      [attr.aria-current]="tab === 'salidas' ? 'page' : null" (click)="selectTab('salidas')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9" /></svg>
+      <span>Salidas</span>
+    </button>
     @if (manejaPersonal) {
     <button type="button" class="nav-item" [class.active]="tab === 'personal'"
       [attr.aria-current]="tab === 'personal' ? 'page' : null" (click)="selectTab('personal')">
@@ -42,7 +47,7 @@
         @if (seccionContexto) { <p class="eyebrow">{{ seccionContexto }}</p> }
         <h1>{{ seccionTitulo }}</h1>
       </div>
-      @if (sesion && (tab === 'resumen' || tab === 'permisos' || tab === 'vacaciones')) {
+      @if (sesion && (tab === 'resumen' || tab === 'permisos' || tab === 'vacaciones' || tab === 'salidas')) {
       <div class="topbar-tools">
         @if (veVarias) {
         <div class="area-filter-bar">
@@ -107,10 +112,10 @@
     </header>
 
     @if (message) { <p class="feedback success" role="status">{{ message }}</p> }
-    @if (sesion && faltaFiltro && (tab === 'resumen' || tab === 'permisos' || tab === 'vacaciones')) {
+    @if (sesion && faltaFiltro && (tab === 'resumen' || tab === 'permisos' || tab === 'vacaciones' || tab === 'salidas')) {
     <p class="feedback aviso" role="status">
       {{ veTodo && variosDepartamentos ? 'Elige un departamento y un área' : 'Elige un área' }} arriba para
-      {{ tab === 'vacaciones' ? 'ver y registrar sus vacaciones' : tab === 'permisos' ? 'ver y registrar sus permisos' : 'ver sus permisos y vacaciones' }}.
+      {{ tab === 'vacaciones' ? 'ver y registrar sus vacaciones' : tab === 'salidas' ? 'ver y registrar sus salidas' : tab === 'permisos' ? 'ver y registrar sus permisos' : 'ver sus permisos y vacaciones' }}.
     </p>
     }
     @if (errorMessage && activeWindow === 'none') { <p class="feedback error" role="alert">{{ errorMessage }}</p> }
@@ -118,6 +123,11 @@
     <p class="feedback error" role="alert">
       {{ aviso }} Mientras se corrige se muestra la jornada de 08:00 a 16:00 y no se pueden registrar permisos en ese departamento.
     </p>
+    }
+
+    <!-- Salidas del puesto de trabajo: componente aparte con su propia tabla y su propia API. -->
+    @if (sesion && tab === 'salidas') {
+    <app-salidas [sesion]="sesion" [empleados]="empleados" [alcance]="salidaAlcance" />
     }
 
     @if (sesion && manejaPersonal && tab === 'personal') {
@@ -404,6 +414,7 @@
           </div>
         </aside>
       </div>
+
     </section>
     }
 

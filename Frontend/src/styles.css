@@ -605,6 +605,22 @@ button {
     background: var(--apagado-suave);
 }
 
+/* Salida que todavía no empieza: el tiempo fuera aún no corre. */
+.workspace .estado-badge.programada {
+    color: var(--hora);
+    background: var(--hora-suave);
+}
+
+/* -- Celdas de las tablas que no viven dentro de permisos.component.css (sección Salidas). -- */
+.workspace .table-wrap .nowrap {
+    white-space: nowrap;
+}
+
+.workspace .table-wrap .motivo-cell {
+    max-width: 18rem;
+    white-space: pre-wrap;
+}
+
 /* -- Mensajes. -- */
 .workspace .feedback {
     margin: 1rem 0 0;

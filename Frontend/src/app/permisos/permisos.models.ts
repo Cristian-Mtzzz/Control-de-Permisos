@@ -8,8 +8,9 @@ export type PermisoEstado = 'ACTIVO' | 'ANULADO';
 
 // Un solo nivel por usuario: administrador general, administrador de departamento, jefe de área
 // o consulta (ve y exporta todo, no modifica).
-// SECRETARIA: la secretaría de un departamento. Ve y exporta todas sus áreas y genera los
-// reportes y los memorandos, pero no registra permisos ni administra áreas, jefes o personal.
+// SECRETARIA: la secretaría de un departamento. Ve todas sus áreas, registra sus permisos,
+// vacaciones y salidas y saca sus reportes y memorandos, pero no modifica lo ya registrado ni
+// administra áreas, jefes o personal.
 // USUARIO: la cuenta de un empleado. Registra y ve solo sus propios permisos y vacaciones.
 export type PermisoNivel = 'ADMIN' | 'ADMIN_DEPTO' | 'SECRETARIA' | 'JEFE' | 'USUARIO' | 'CONSULTA';
 

@@ -218,8 +218,9 @@ public static class PermisoValores
     public const string NivelAdmin = "ADMIN";
     public const string NivelAdminDepartamento = "ADMIN_DEPTO";
     public const string NivelJefe = "JEFE";
-    // Secretaría de un departamento: ve todas sus áreas y saca los reportes y los memorandos,
-    // pero no registra permisos ni administra áreas, jefes o personal.
+    // Secretaría de un departamento: ve todas sus áreas, registra sus permisos, vacaciones y
+    // salidas y saca sus reportes y memorandos, pero no modifica lo ya registrado ni administra
+    // áreas, jefes o personal.
     public const string NivelSecretaria = "SECRETARIA";
     // Empleado: registra y ve solo sus propios permisos y vacaciones (ID_EMPLEADO_PERMISO).
     public const string NivelUsuario = "USUARIO";

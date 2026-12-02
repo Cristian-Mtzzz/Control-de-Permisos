@@ -6,6 +6,7 @@ import {
   Permiso, PermisoArea, PermisoDepartamento, PermisoEmpleado, PermisoJefe, PermisoSesion,
 } from '../permisos/permisos.models';
 import { dayKey } from '../permisos/permisos-resumen';
+import { Salida } from '../permisos/salidas.models';
 
 // Ayudas de las pruebas de pantalla: buscan botones y campos como los ve el usuario, simulan
 // clics y escritura, y responden las llamadas a la API (bien o con error).
@@ -170,7 +171,7 @@ export const areas: PermisoArea[] = [
 
 export function sesion(nivel: PermisoSesion['Nivel']): PermisoSesion {
   switch (nivel) {
-    // La secretaría ve lo mismo que el administrador de su departamento, pero no registra.
+    // La secretaría ve lo mismo que el administrador de su departamento y registra, pero no modifica.
     case 'ADMIN_DEPTO':
     case 'SECRETARIA':
       return {
@@ -241,4 +242,32 @@ export const jefes: PermisoJefe[] = [
   jefe({ IdUsuario: 52, Usuario: 'BA\\jefe.dominio', NombrePersona: 'JEFE DOMINIO', Dominio: 1, IdArea: 101, NombreArea: 'DESARROLLO' }),
   jefe({ IdUsuario: 53, Usuario: 'jefe.nomina', NombrePersona: 'JEFE NOMINA', IdDepartamento: 20, NombreDepartamento: 'RECURSOS HUMANOS', IdArea: 200, NombreArea: 'NOMINA' }),
   jefe({ IdUsuario: 54, Usuario: 'admin.rrhh', NombrePersona: 'ADMIN RRHH', Nivel: 'ADMIN_DEPTO', IdDepartamento: 20, NombreDepartamento: 'RECURSOS HUMANOS', IdArea: null, NombreArea: null }),
+];
+
+/** Fecha y hora local ("2026-11-20T14:30:00") a tantos minutos de ahora. */
+export function minuto(desplazamiento = 0): string {
+  const fecha = new Date();
+  fecha.setSeconds(0, 0);
+  fecha.setMinutes(fecha.getMinutes() + desplazamiento);
+  const dos = (valor: number): string => String(valor).padStart(2, '0');
+  return `${dayKey(fecha)}T${dos(fecha.getHours())}:${dos(fecha.getMinutes())}:00`;
+}
+
+/** Salida del puesto de trabajo; por defecto en curso (salió hace una hora, sin regreso). */
+export function salida(datos: Partial<Salida> & Pick<Salida, 'IdSalida'>): Salida {
+  return {
+    IdEmpleado: 1, Empleado: 'ANA LOPEZ', NoPago: String(8000 + datos.IdSalida), Cargo: 'ASISTENTE', Lugar: 'EDIFICIO CENTRAL',
+    Asunto: 'REUNION DE SEGUIMIENTO', FechaSalida: minuto(-60), FechaRegreso: null, MinutosFuera: 0,
+    FechaSolicitud: minuto(-120), Estado: 'ACTIVO', FechaRegistro: minuto(-120),
+    IdArea: 100, NombreArea: 'SOPORTE', IdDepartamento: 10, NombreDepartamento: 'INFORMATICA',
+    ...datos,
+  };
+}
+
+// Una de cada caso: en curso, programada para mañana, finalizada y anulada.
+export const salidas: Salida[] = [
+  salida({ IdSalida: 1 }),
+  salida({ IdSalida: 2, IdEmpleado: 2, Empleado: 'LUIS PAZ', Cargo: 'ANALISTA', IdArea: 101, NombreArea: 'DESARROLLO', FechaSalida: minuto(1440) }),
+  salida({ IdSalida: 3, FechaSalida: minuto(-300), FechaRegreso: minuto(-150), MinutosFuera: 150 }),
+  salida({ IdSalida: 4, Estado: 'ANULADO', FechaSalida: minuto(-30) }),
 ];

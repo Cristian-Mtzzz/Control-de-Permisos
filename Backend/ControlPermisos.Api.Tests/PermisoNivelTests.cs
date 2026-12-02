@@ -82,12 +82,16 @@ public sealed class PermisoNivelTests
         Assert.True(Admin.IncluyeEmpleado(123));
     }
 
-    // El alcance de la secretaría: todo su departamento, sin registrar ni administrar.
+    // El alcance de la secretaría: todo su departamento. Registra sus permisos, vacaciones y
+    // salidas, pero no modifica lo guardado ni administra.
     [Fact]
-    public void LaSecretariaVeSuDepartamentoYNoEscribe()
+    public void LaSecretariaRegistraEnSuDepartamentoYNoModifica()
     {
         var secretaria = new PermisoAlcance(7, PermisoValores.NivelSecretaria, 20, null);
-        Assert.True(secretaria.SoloLectura);
+        Assert.True(secretaria.EsSecretaria);
+        Assert.False(secretaria.SoloLectura);
+        Assert.False(secretaria.ModificaRegistros);
+        Assert.True(secretaria.IncluyeEmpleado(123));
         Assert.False(secretaria.Administra);
         Assert.False(secretaria.VeTodo);
         Assert.False(secretaria.EsAdmin);

@@ -22,6 +22,8 @@ import {
 } from './permisos-resumen';
 import { PermisosPersonalComponent } from './permisos-personal.component';
 import { PermisosAreasComponent } from './permisos-areas.component';
+import { SalidasComponent } from './salidas.component';
+import { SalidaAlcance } from './salidas.models';
 import { LogosImpresion, imprimirPermiso, logosParaImpresion } from './permiso-impresion';
 import {
   MEMO_ASUNTO, MEMO_ASUNTO_VACACIONES, MemoDatos, descargarMemo, descargarMemoVacaciones, diasEnLetras, emptyMemo, filaMemo,
@@ -34,7 +36,7 @@ import {
 type PermisoWindow = 'none' | 'permiso' | 'vacacion' | 'anular' | 'report' | 'historial' | 'memo';
 // Valor del filtro de área para "Todas las áreas" del departamento elegido.
 const TODAS_AREAS = -1;
-type PermisoTab ='resumen' | 'permisos' | 'vacaciones' | 'personal' | 'areas';
+type PermisoTab ='resumen' | 'permisos' | 'vacaciones' | 'salidas' | 'personal' | 'areas';
 // Qué muestra el resumen: los permisos o las vacaciones.
 export type ResumenTipo = 'permisos' | 'vacaciones';
 // Pestañas del resumen: quién tiene permiso hoy, esta semana, este mes, y todos los que siguen activos.
@@ -97,7 +99,7 @@ function memo<T>(calcular: () => T): (dependencias: readonly unknown[]) => T {
   selector: 'app-permisos',
   imports: [
     FormsModule, AppSidebarComponent, SearchableSelectDirective, MayusculasDirective, PagePipe, TablePageSizeComponent, TablePaginatorComponent,
-    PermisosPersonalComponent, PermisosAreasComponent,
+    PermisosPersonalComponent, PermisosAreasComponent, SalidasComponent,
   ],
   templateUrl: './permisos.component.html',
   // Botones, tablas, campos y ventanas vienen de styles.css (los comparten personal y áreas);
@@ -235,13 +237,15 @@ export class PermisosComponent {
   // Ve todos los departamentos (general y consulta).
   get veTodo(): boolean { return this.nivel === 'ADMIN' || this.nivel === 'CONSULTA'; }
   get administra(): boolean { return this.nivel === 'ADMIN' || this.nivel === 'ADMIN_DEPTO'; }
-  // Ve y exporta, pero no registra: la consulta (todo) y la secretaría (su departamento).
-  get soloLectura(): boolean { return this.nivel === 'CONSULTA' || this.esSecretaria; }
+  // Ve y exporta, pero no registra nada: solo la consulta.
+  get soloLectura(): boolean { return this.nivel === 'CONSULTA'; }
+  // Secretaría: registra los permisos, las vacaciones y las salidas de su departamento y saca sus
+  // reportes y memorandos, pero no modifica lo guardado ni administra áreas, jefes o personal.
   get esSecretaria(): boolean { return this.nivel === 'SECRETARIA'; }
   // Empleado: registra y ve solo lo suyo, lo imprime, y nada más.
   get esEmpleado(): boolean { return this.nivel === 'USUARIO'; }
-  // Edita y anula lo ya registrado: todos los que registran menos el empleado.
-  get modificaRegistros(): boolean { return !this.soloLectura && !this.esEmpleado; }
+  // Edita y anula lo ya registrado: los que registran menos la secretaría y el empleado.
+  get modificaRegistros(): boolean { return !this.soloLectura && !this.esSecretaria && !this.esEmpleado; }
   // Personal y el No. de pago: lo mismo que modificar, y la sección es de quien ve varias áreas.
   get manejaPersonal(): boolean { return this.modificaRegistros; }
   // Los memorandos y los reportes: todos menos la consulta y el empleado.
@@ -284,6 +288,11 @@ export class PermisosComponent {
   get seccionTitulo(): string {
     if (this.tab === 'personal') return this.veVarias ? 'Personal' : 'Mi personal';
     if (this.tab === 'areas') return this.esAdmin ? 'Departamentos y áreas' : 'Áreas y jefes';
+    if (this.tab === 'salidas') {
+      const area = this.nivel === 'JEFE' ? this.sesion?.NombreArea : this.areaFilter > 0 ? this.areaNombre(this.areaFilter) : null;
+      if (this.areaFilter === TODAS_AREAS) return 'Salidas de todas las áreas';
+      return area ? `Salidas del área de ${area}` : 'Registro de salidas';
+    }
     if (this.tab === 'vacaciones') {
       const area = this.nivel === 'JEFE' ? this.sesion?.NombreArea : this.areaFilter > 0 ? this.areaNombre(this.areaFilter) : null;
       if (this.areaFilter === TODAS_AREAS) return 'Vacaciones de todas las áreas';
@@ -326,6 +335,22 @@ export class PermisosComponent {
       || (this.areaFilter > 0 && !this.areasFiltro.some((area) => area.IdArea === this.areaFilter))) this.areaFilter = 0;
     this.updateFilter();
   }
+
+  // ---- Salidas -------------------------------------------------------------------------
+  // La sección de salidas es un componente aparte (su propia tabla, su propia API y su propio
+  // botón de registro), pero usa los filtros de departamento y área de esta barra, como permisos
+  // y vacaciones.
+
+  // Memoizado: el componente recibe el mismo objeto mientras no cambien los filtros.
+  get salidaAlcance(): SalidaAlcance { return this.salidaAlcanceMemo([this.sesion, this.deptoFilter, this.areaFilter]); }
+
+  private readonly salidaAlcanceMemo = memo((): SalidaAlcance => ({
+    falta: this.faltaFiltro,
+    idDepartamento: this.deptoFilter,
+    // El jefe y el empleado reciben de la API solo lo suyo: no hace falta filtrar por área.
+    idsArea: this.veVarias ? [...this.areasAlcance] : null,
+    nombre: this.alcanceNombre,
+  }));
 
   // Departamento y área de la pantalla para el reporte; vacío = todo.
   get alcanceNombre(): string {
@@ -832,7 +857,7 @@ export class PermisosComponent {
         this.sesion = sesion;
         this.authService.setNivel(sesion.Nivel);
         if (!this.administra && this.tab === 'areas') this.tab = 'resumen';
-        if (this.soloLectura && this.tab === 'personal') this.tab = 'resumen';
+        if (!this.manejaPersonal && this.tab === 'personal') this.tab = 'resumen';
         this.loadPermisos();
         this.loadEmpleados();
       },

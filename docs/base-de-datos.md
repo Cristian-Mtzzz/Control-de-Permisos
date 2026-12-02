@@ -1,6 +1,6 @@
 # Base de datos del Control de Permisos
 
-El sistema usa la base Oracle del inventario (esquema `TRANSACIONES_SOPORTE`). Ahí tiene **8 tablas
+El sistema usa la base Oracle del inventario (esquema `TRANSACIONES_SOPORTE`). Ahí tiene **9 tablas
 propias**, que crea [sql/control-permisos.sql](sql/control-permisos.sql), y **lee 5 tablas del
 inventario** sin modificarlas. La tabla `USUARIOS` del inventario ya no se usa: los usuarios del sistema
 están en `USUARIOS_PERMISOS`.
@@ -20,6 +20,7 @@ SELECT COLUMN_NAME, COMMENTS FROM USER_COL_COMMENTS WHERE TABLE_NAME = 'PERMISO_
 | Tabla | Qué guarda | Quién la llena |
 | --- | --- | --- |
 | [PERMISO_SOLICITUD](#permiso_solicitud) | Permisos por día, por hora y vacaciones | Secciones Permisos y Vacaciones |
+| [PERMISO_SALIDA](#permiso_salida) | Salidas del puesto de trabajo para reuniones | Sección Salidas |
 | [PERMISO_DEPARTAMENTO](#permiso_departamento) | Departamentos que usan el sistema | Mantenimiento (administrador general) |
 | [PERMISO_AREA](#permiso_area) | Áreas (jefaturas) de cada departamento | Mantenimiento |
 | [PERMISO_AREA_EMPLEADO](#permiso_area_empleado) | Área de cada empleado | Personal |
@@ -43,6 +44,7 @@ DEPARTAMENTO_IHSS (inventario)
     ├── PERMISO_AREA
     │   ├── PERMISO_AREA_EMPLEADO      un área por empleado
     │   ├── PERMISO_SOLICITUD          área del permiso al registrarlo
+    │   ├── PERMISO_SALIDA             área de la salida al registrarla
     │   └── USUARIOS_PERMISOS          jefe de área (ID_AREA_PERMISO)
     ├── USUARIOS_PERMISOS              jefe de departamento y su secretaría (ID_DEPTO_PERMISO)
     ├── PERMISO_PARAMETRO_DEPTO ──── PERMISO_PARAMETRO (CLAVE)
@@ -50,8 +52,8 @@ DEPARTAMENTO_IHSS (inventario)
 ```
 
 Cada rama es una llave foránea: la tabla de abajo apunta a la de arriba. `ID_EMPLEADO` (en
-`PERMISO_AREA_EMPLEADO` y `PERMISO_SOLICITUD`) apunta a `EMPLEADOS_IHSS.EMPLEADOS_IHSS_ID`, pero sin
-llave foránea, porque esa tabla es del inventario.
+`PERMISO_AREA_EMPLEADO`, `PERMISO_SOLICITUD` y `PERMISO_SALIDA`) apunta a
+`EMPLEADOS_IHSS.EMPLEADOS_IHSS_ID`, pero sin llave foránea, porque esa tabla es del inventario.
 
 ## Tablas propias
 
@@ -95,6 +97,41 @@ Restricciones: `CK_PERMISO_SOLICITUD_TIPO`, `CK_PERMISO_SOLICITUD_ESTADO`,
 `CK_PERMISO_SOLICITUD_FECHAS` (`FECHA_FIN >= FECHA_INICIO`) y `FK_PERMISO_SOLICITUD_AREA`.
 Índices por empleado y estado, `FECHA_INICIO`, `FECHA_FIN` (la pantalla carga lo que termina desde
 una fecha) y área.
+
+### PERMISO_SALIDA
+
+Salidas del puesto de trabajo para una reunión o diligencia oficial, una por fila. La crea
+[sql/migracion-salidas.sql](sql/migracion-salidas.sql). **No es un permiso:** no cuenta días
+hábiles ni minutos de jornada, no tiene los límites de `PERMISO_PARAMETRO` y no suma en ellos;
+tampoco choca con los permisos ni con las vacaciones del empleado. Lo que comparte con ellos es el
+alcance: el área con que se registró decide quién la ve y quién la modifica.
+
+El tiempo fuera corre solo: `FECHA_SALIDA` puede ser futura (hoy a las 10:00 se registra la salida
+de mañana a las 20:00) y la salida no empieza a contar hasta esa fecha y hora. Al volver, el botón
+**Registrar regreso** de la pantalla guarda `FECHA_REGRESO` con la hora del servidor y, con ella,
+los minutos que el empleado estuvo fuera. Lo que se guarda es `ACTIVO` o `ANULADO`; programada, en
+curso y finalizada los calcula la pantalla con esas dos fechas, y una salida finalizada o anulada
+ya no se edita. Un empleado no puede tener dos salidas abiertas a la vez: primero se registra el
+regreso de la anterior.
+
+| Columna | Tipo | Descripción |
+| --- | --- | --- |
+| ID_SALIDA | NUMBER | Llave primaria. La API asigna el siguiente número con la tabla bloqueada. |
+| ID_EMPLEADO | NUMBER | Empleado que sale (`EMPLEADOS_IHSS.EMPLEADOS_IHSS_ID`). |
+| CARGO | VARCHAR2(150) | Cargo del funcionario o empleado, como se escribió al registrarla. |
+| LUGAR | VARCHAR2(200) | Lugar donde se desarrollará la reunión. |
+| ASUNTO | VARCHAR2(1000) | Descripción o asunto a tratar. |
+| FECHA_SALIDA | DATE | Fecha y hora en que deja el puesto de trabajo. Puede ser de otro día. |
+| FECHA_REGRESO | DATE | Fecha y hora en que volvió; vacía mientras la salida sigue abierta. La escribe "Registrar regreso" con `SYSDATE`. |
+| MINUTOS | NUMBER | Minutos que estuvo fuera, calculados al registrar el regreso. 0 mientras sigue abierta. |
+| FECHA_SOLICITUD | DATE | Fecha y hora del sistema en que se registró (`SYSDATE`); no cambia al editar. |
+| ESTADO | VARCHAR2(10) | `ACTIVO` o `ANULADO`. |
+| FECHA_REGISTRO | DATE | Fecha y hora del registro (`SYSDATE`). |
+| ID_AREA | NUMBER | Área del empleado al registrarla. Se conserva aunque cambie de área. |
+
+Restricciones: `CK_PERMISO_SALIDA_ESTADO`, `CK_PERMISO_SALIDA_REGRESO`
+(`FECHA_REGRESO >= FECHA_SALIDA`) y `FK_PERMISO_SALIDA_AREA`. Índices por empleado y estado,
+`FECHA_SALIDA` (la pantalla carga las salidas desde una fecha) y área.
 
 ### PERMISO_DEPARTAMENTO
 
@@ -150,9 +187,9 @@ Usuarios que entran al sistema, aparte de los del inventario. Cada uno tiene un 
 | --- | --- | --- |
 | Administrador general | `PERMISO_ADMIN = 1` | Todos los departamentos |
 | Jefe de departamento | `ID_DEPTO_PERMISO` | Su departamento |
-| Secretaría de departamento | `ID_DEPTO_PERMISO` + `PERMISO_SECRETARIA = 1` | Ve y exporta su departamento (reportes y memorandos); no registra ni administra |
+| Secretaría de departamento | `ID_DEPTO_PERMISO` + `PERMISO_SECRETARIA = 1` | Ve su departamento, registra sus permisos, vacaciones y salidas y saca sus reportes y memorandos; no modifica lo ya registrado ni administra |
 | Jefe de área | `ID_AREA_PERMISO` | Su área |
-| Usuario (empleado) | `ID_EMPLEADO_PERMISO` | Solo sus propios permisos y vacaciones: los registra e imprime, no los modifica después |
+| Usuario (empleado) | `ID_EMPLEADO_PERMISO` | Solo sus propios permisos, vacaciones y salidas: los registra e imprime, no los modifica después (de sus salidas sí registra el regreso) |
 
 | Columna | Tipo | Descripción |
 | --- | --- | --- |
@@ -242,6 +279,8 @@ inventario.
 | Iniciar sesión | USUARIOS_PERMISOS, LOGIN_CONFIG | USUARIOS_PERMISOS (convierte la contraseña a BCrypt) |
 | Ver el resumen o los registros | PERMISO_SOLICITUD, EMPLEADOS_IHSS, PERMISO_AREA, DEPARTAMENTO_IHSS, PERMISO_PARAMETRO(_DEPTO), PERMISO_FERIADO | — |
 | Registrar, editar o anular un permiso o vacaciones | Las anteriores y PERMISO_AREA_EMPLEADO | PERMISO_SOLICITUD |
+| Ver las salidas | PERMISO_SALIDA, EMPLEADOS_IHSS, PERMISO_AREA, DEPARTAMENTO_IHSS | — |
+| Registrar, editar o anular una salida, o registrar el regreso | Las anteriores y PERMISO_AREA_EMPLEADO | PERMISO_SALIDA |
 | Agregar o mover personal | EMPLEADOS_IHSS, PERMISO_AREA | PERMISO_AREA_EMPLEADO |
 | Cambiar el No. de pago de un empleado (Personal) | EMPLEADOS_IHSS, PERMISO_DEPARTAMENTO, PERMISO_AREA_EMPLEADO, PERMISO_AREA | EMPLEADOS_IHSS (`NPAGO`) |
 | Crear o editar áreas | PERMISO_AREA_EMPLEADO, USUARIOS_PERMISOS | PERMISO_AREA |

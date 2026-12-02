@@ -1,0 +1,145 @@
+<!-- Panel de analítica del resumen: totales del período, distribución por tipo, tendencia de los
+     últimos doce meses y comparación por área o departamento. Las gráficas son SVG dibujados con
+     los mismos colores de las etiquetas de tipo del sistema. -->
+<section class="analitica">
+  <div class="analitica-barra">
+    <div>
+      <h2>Reportes y analítica</h2>
+      <p class="analitica-rango">{{ rango().etiqueta }}</p>
+    </div>
+    <div class="analitica-acciones">
+      <div class="analitica-periodos" role="group" aria-label="Período del panel">
+        @for (item of periodos; track item.value) {
+        <button type="button" class="vista-tab" [class.active]="periodo() === item.value"
+          [attr.aria-pressed]="periodo() === item.value" (click)="elegirPeriodo(item.value)">{{ item.label }}</button>
+        }
+      </div>
+      <button type="button" class="secondary" (click)="generarPdf()">Generar reporte detallado (PDF)</button>
+    </div>
+  </div>
+
+  @if (errorMessage) { <p class="feedback error" role="alert">{{ errorMessage }}</p> }
+
+  <!-- Tarjetas: lo que resume el período. -->
+  <div class="analitica-tarjetas">
+    <div class="analitica-tarjeta">
+      <span class="analitica-etiqueta">Solicitudes del período</span>
+      <strong class="analitica-numero">{{ totales().Solicitudes }}</strong>
+      <small>{{ totales().Permisos }} permisos · {{ totales().Vacaciones }} vacaciones · {{ totales().Salidas }} salidas</small>
+    </div>
+    <div class="analitica-tarjeta">
+      <span class="analitica-etiqueta">Días hábiles de ausencia</span>
+      <strong class="analitica-numero">{{ totales().DiasHabiles }}</strong>
+      <small>permisos por día y vacaciones</small>
+    </div>
+    <div class="analitica-tarjeta">
+      <span class="analitica-etiqueta">Horas de permiso</span>
+      <strong class="analitica-numero">{{ totales().HorasPermiso }}</strong>
+      <small>permisos por hora del período</small>
+    </div>
+    <div class="analitica-tarjeta">
+      <span class="analitica-etiqueta">Horas fuera por salidas</span>
+      <strong class="analitica-numero">{{ totales().HorasFuera }}</strong>
+      <small>{{ totales().FueraAhora }} sin regreso registrado ahora</small>
+    </div>
+    <div class="analitica-tarjeta">
+      <span class="analitica-etiqueta">Empleados ausentes hoy</span>
+      <strong class="analitica-numero">{{ totales().AusentesHoy }}</strong>
+      <small>con permiso, vacaciones o salida</small>
+    </div>
+    <div class="analitica-tarjeta">
+      <span class="analitica-etiqueta">Empleados del período</span>
+      <strong class="analitica-numero">{{ totales().Empleados }}</strong>
+      <small>distintos, sin contar los anulados</small>
+    </div>
+  </div>
+
+  <div class="analitica-graficas">
+    <!-- Distribución por tipo: anillo con una porción por tipo de registro. -->
+    <article class="analitica-panel">
+      <h3>Distribución por tipo</h3>
+      @if (distribucion().length === 0) {
+      <p class="analitica-vacio">No hay registros en el período.</p>
+      } @else {
+      <div class="analitica-dona">
+        <svg viewBox="0 0 100 100" role="img" aria-label="Distribución por tipo de registro">
+          @for (parte of distribucion(); track parte.Label) {
+          <path [attr.d]="parte.Arco" [attr.stroke]="parte.Color" stroke-width="16" fill="none" />
+          }
+          <text x="50" y="47" text-anchor="middle" class="analitica-dona-numero">{{ totales().Solicitudes }}</text>
+          <text x="50" y="59" text-anchor="middle" class="analitica-dona-texto">en total</text>
+        </svg>
+        <ul class="analitica-leyenda">
+          @for (parte of distribucion(); track parte.Label) {
+          <li>
+            <span class="analitica-punto" [style.background]="parte.Color" aria-hidden="true"></span>
+            <span class="analitica-leyenda-nombre">{{ parte.Label }}</span>
+            <span class="analitica-leyenda-valor">{{ parte.Total }} · {{ parte.Porcentaje }}%</span>
+          </li>
+          }
+        </ul>
+      </div>
+      }
+    </article>
+
+    <!-- Tendencia: los últimos doce meses por fecha de inicio. -->
+    <article class="analitica-panel">
+      <h3>Tendencia de los últimos 12 meses</h3>
+      <ul class="analitica-leyenda analitica-leyenda-linea">
+        <li><span class="analitica-punto" [style.background]="colorPermiso" aria-hidden="true"></span> Permisos</li>
+        <li><span class="analitica-punto" [style.background]="colorSalida" aria-hidden="true"></span> Salidas</li>
+        <li><span class="analitica-punto analitica-punto-total" aria-hidden="true"></span> Total con vacaciones</li>
+      </ul>
+      <div class="analitica-tendencia">
+        <svg [attr.viewBox]="'0 0 ' + tendenciaAncho + ' ' + tendenciaAlto" preserveAspectRatio="none"
+          role="img" aria-label="Tendencia mensual de solicitudes">
+          <path [attr.d]="lineaTotal()" class="analitica-linea-total" />
+          <path [attr.d]="lineaPermisos()" [attr.stroke]="colorPermiso" class="analitica-linea" />
+          <path [attr.d]="lineaSalidas()" [attr.stroke]="colorSalida" class="analitica-linea" />
+        </svg>
+        <span class="analitica-tope">{{ tendenciaMaximo() }}</span>
+      </div>
+      <div class="analitica-meses">
+        @for (punto of etiquetasTendencia(); track punto.Etiqueta) {
+        <span [attr.title]="punto.Etiqueta + ': ' + punto.Total">{{ punto.Etiqueta }}</span>
+        }
+      </div>
+    </article>
+  </div>
+
+  <!-- Comparación por área (o por departamento si se ven varios). -->
+  <article class="analitica-panel">
+    <h3>{{ porDepartamento() ? 'Por departamento' : 'Por área' }}</h3>
+    @if (areas().length === 0) {
+    <p class="analitica-vacio">No hay registros en el período.</p>
+    } @else {
+    <ul class="analitica-barras">
+      @for (fila of areas(); track fila.Nombre) {
+      <li>
+        <span class="analitica-barra-nombre" [attr.title]="fila.Nombre">{{ fila.Nombre }}</span>
+        <span class="analitica-barra">
+          @if (fila.Permisos > 0) {
+          <span class="analitica-tramo" [style.width]="ancho(fila.Permisos)" [style.background]="colorPermiso"
+            [attr.title]="fila.Permisos + ' permisos'"></span>
+          }
+          @if (fila.Vacaciones > 0) {
+          <span class="analitica-tramo" [style.width]="ancho(fila.Vacaciones)" [style.background]="colorVacacion"
+            [attr.title]="fila.Vacaciones + ' vacaciones'"></span>
+          }
+          @if (fila.Salidas > 0) {
+          <span class="analitica-tramo" [style.width]="ancho(fila.Salidas)" [style.background]="colorSalida"
+            [attr.title]="fila.Salidas + ' salidas'"></span>
+          }
+        </span>
+        <span class="analitica-barra-total">{{ fila.Total }}</span>
+      </li>
+      }
+    </ul>
+    <ul class="analitica-leyenda analitica-leyenda-linea">
+      <li><span class="analitica-punto" [style.background]="colorPermiso" aria-hidden="true"></span> Permisos</li>
+      <li><span class="analitica-punto" [style.background]="colorVacacion" aria-hidden="true"></span> Vacaciones</li>
+      <li><span class="analitica-punto" [style.background]="colorSalida" aria-hidden="true"></span> Salidas</li>
+    </ul>
+    }
+  </article>
+</section>

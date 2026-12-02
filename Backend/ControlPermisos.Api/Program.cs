@@ -57,6 +57,7 @@ builder.Services.AddDbContext<PermisosDbContext>(options => options.UseOracle(or
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IPermisoService, PermisoService>();
 builder.Services.AddScoped<IPermisoAreaService, PermisoAreaService>();
+builder.Services.AddScoped<ISalidaService, SalidaService>();
 builder.Services.AddLoginProtection();
 
 var allowedOrigins = new List<string>

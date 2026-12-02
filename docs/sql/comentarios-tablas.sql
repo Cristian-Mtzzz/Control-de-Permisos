@@ -64,6 +64,21 @@ COMMENT ON COLUMN PERMISO_SOLICITUD.ESTADO IS 'ACTIVO o ANULADO. Finalizado no s
 COMMENT ON COLUMN PERMISO_SOLICITUD.FECHA_REGISTRO IS 'Fecha y hora en que se registró (SYSDATE).';
 COMMENT ON COLUMN PERMISO_SOLICITUD.ID_AREA IS 'Área del empleado al registrarlo (llave foránea a PERMISO_AREA). Se conserva aunque el empleado cambie de área: decide quién puede editarlo. Vacía solo en permisos anteriores a las áreas.';
 
+-- PERMISO_SALIDA ----------------------------------------------------------------------
+COMMENT ON TABLE PERMISO_SALIDA IS 'Control de permisos: salidas del puesto de trabajo para reuniones o diligencias, una por fila. No son permisos: no cuentan días hábiles ni suman en los límites de PERMISO_PARAMETRO. Anular no borra: ESTADO pasa a ANULADO.';
+COMMENT ON COLUMN PERMISO_SALIDA.ID_SALIDA IS 'Número de la salida (llave primaria). La API asigna el siguiente con la tabla bloqueada.';
+COMMENT ON COLUMN PERMISO_SALIDA.ID_EMPLEADO IS 'Empleado que sale (corresponde a EMPLEADOS_IHSS.EMPLEADOS_IHSS_ID).';
+COMMENT ON COLUMN PERMISO_SALIDA.CARGO IS 'Cargo del funcionario o empleado, tal como se escribió al registrar la salida.';
+COMMENT ON COLUMN PERMISO_SALIDA.LUGAR IS 'Lugar donde se desarrollará la reunión o diligencia.';
+COMMENT ON COLUMN PERMISO_SALIDA.ASUNTO IS 'Descripción o asunto a tratar, hasta 1000 caracteres.';
+COMMENT ON COLUMN PERMISO_SALIDA.FECHA_SALIDA IS 'Fecha y hora en que el empleado deja el puesto de trabajo. Puede ser futura: el tiempo fuera corre a partir de ella.';
+COMMENT ON COLUMN PERMISO_SALIDA.FECHA_REGRESO IS 'Fecha y hora en que el empleado volvió al puesto de trabajo. Vacía mientras la salida sigue abierta; la escribe el botón "Registrar regreso" con la hora del servidor (SYSDATE) y ahí la salida queda cerrada.';
+COMMENT ON COLUMN PERMISO_SALIDA.MINUTOS IS 'Minutos que el empleado estuvo fuera, calculados al registrar el regreso (FECHA_REGRESO - FECHA_SALIDA). 0 mientras la salida sigue abierta.';
+COMMENT ON COLUMN PERMISO_SALIDA.FECHA_SOLICITUD IS 'Fecha y hora del sistema en que se registró la solicitud (SYSDATE). No cambia al editar.';
+COMMENT ON COLUMN PERMISO_SALIDA.ESTADO IS 'ACTIVO o ANULADO. Programada, en curso y finalizada no se guardan: la pantalla los calcula con FECHA_SALIDA y FECHA_REGRESO.';
+COMMENT ON COLUMN PERMISO_SALIDA.FECHA_REGISTRO IS 'Fecha y hora en que se registró la fila (SYSDATE).';
+COMMENT ON COLUMN PERMISO_SALIDA.ID_AREA IS 'Área del empleado al registrar la salida (llave foránea a PERMISO_AREA). Se conserva aunque el empleado cambie de área: decide quién puede verla y editarla.';
+
 -- USUARIOS_PERMISOS -------------------------------------------------------------------
 COMMENT ON TABLE USUARIOS_PERMISOS IS 'Control de permisos: usuarios que entran al sistema, aparte de USUARIOS del inventario. Cada uno tiene un solo nivel: administrador general (PERMISO_ADMIN = 1), jefe de departamento (ID_DEPTO_PERMISO) o jefe de área (ID_AREA_PERMISO). Se administran desde Mantenimiento.';
 COMMENT ON COLUMN USUARIOS_PERMISOS.ID_USUARIO IS 'Identificador del usuario (llave primaria).';
@@ -79,5 +94,5 @@ COMMENT ON COLUMN USUARIOS_PERMISOS.PERMISO_ADMIN IS '1 = administrador general:
 COMMENT ON COLUMN USUARIOS_PERMISOS.ID_DEPTO_PERMISO IS 'Departamento del jefe de departamento o de su secretaría, según PERMISO_SECRETARIA (llave foránea a PERMISO_DEPARTAMENTO).';
 COMMENT ON COLUMN USUARIOS_PERMISOS.ID_AREA_PERMISO IS 'Jefe de área: área que administra (llave foránea a PERMISO_AREA).';
 COMMENT ON COLUMN USUARIOS_PERMISOS.ID_EMPLEADO_PERMISO IS 'Nivel USUARIO: empleado dueño de la cuenta (llave foránea a EMPLEADOS_IHSS). Solo ve y registra sus propios permisos y vacaciones.';
-COMMENT ON COLUMN USUARIOS_PERMISOS.PERMISO_SECRETARIA IS '1 = secretaría del departamento de ID_DEPTO_PERMISO: ve y exporta todas sus áreas y genera los memorandos, no registra permisos ni administra. 0 = el nivel que indiquen las otras columnas.';
+COMMENT ON COLUMN USUARIOS_PERMISOS.PERMISO_SECRETARIA IS '1 = secretaría del departamento de ID_DEPTO_PERMISO: ve todas sus áreas, registra sus permisos, vacaciones y salidas y genera sus reportes y memorandos; no edita ni anula lo registrado y no administra. 0 = el nivel que indiquen las otras columnas.';
 COMMENT ON COLUMN USUARIOS_PERMISOS.FECHA_REGISTRO IS 'Fecha y hora en que se creó el usuario.';

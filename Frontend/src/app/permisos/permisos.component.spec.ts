@@ -9,6 +9,7 @@ import {
   permiso, permisos, proximoDiaHabil, proximoSabado, rutasDePrueba, sesion, sinLlamadas, textoDe,
 } from '../testing/ui';
 import { Permiso, PermisoEmpleado, PermisoSesion } from './permisos.models';
+import { Salida } from './salidas.models';
 import { PermisosComponent } from './permisos.component';
 import { dayKey, formatDay, weekRange } from './permisos-resumen';
 
@@ -26,6 +27,8 @@ describe('Pantalla de permisos', () => {
     nivel: PermisoSesion['Nivel'],
     datos: {
       sesion?: PermisoSesion; permisos?: Permiso[]; empleados?: PermisoEmpleado[]; enResumen?: boolean;
+      // Salidas que responde la API al panel de analítica del resumen.
+      salidas?: Salida[];
       // Departamento (si hay filtro de departamento) y área que se eligen arriba al entrar.
       filtro?: [departamento: string | null, area: string];
     } = {},
@@ -48,6 +51,9 @@ describe('Pantalla de permisos', () => {
     expect(carga.request.params.get('desde')).toBe(inicioCarga);
     carga.flush(datos.permisos ?? permisos);
     llamada(http, 'GET', '/permisos/empleados').flush(datos.empleados ?? empleados);
+    await actualizar(fixture);
+    // El panel de analítica del resumen pide las salidas por su cuenta (viven en otra tabla).
+    llamada(http, 'GET', '/salidas').flush(datos.salidas ?? []);
     await actualizar(fixture);
     if (datos.filtro) await filtrar(...datos.filtro);
     // La pantalla abre en el resumen; la mayoría de las pruebas trabajan sobre el registro.
@@ -82,6 +88,9 @@ describe('Pantalla de permisos', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     try {
+      // El panel de analítica pide las salidas cada vez que se muestra el resumen (al entrar, al
+      // refrescar...). Esas llamadas se responden aquí: las salidas tienen sus propias pruebas.
+      http?.match((request) => request.url.endsWith('/salidas')).forEach((request) => request.flush([]));
       http?.verify();
     } finally {
       TestBed.resetTestingModule();
@@ -958,15 +967,15 @@ describe('Pantalla de permisos', () => {
       expect(botones(modal(), 'Generar memorando')).toHaveLength(3);
     });
 
-    it('la secretaría ve su departamento, genera memorandos y no registra', async () => {
+    it('la secretaría ve su departamento, registra y genera memorandos, pero no modifica', async () => {
       await iniciar('SECRETARIA', {
         filtro: [null, 'Todas las áreas'], permisos: [...permisos, vac(40, '2026-11-16', '2026-11-30', 11, '2026-11-10')],
       });
 
       // El nivel se lee en la barra lateral: la barra superior no lo repite.
       expect(texto()).not.toContain('Solo consulta');
-      // Ve y exporta, pero no registra ni administra.
-      expect(botones(raiz(), 'Nuevo permiso')).toHaveLength(0);
+      // Registra los del departamento, pero no modifica lo guardado ni administra.
+      expect(botones(raiz(), 'Nuevo permiso')).toHaveLength(1);
       expect(botones(raiz(), /^(Personal|Mantenimiento)$/)).toHaveLength(0);
       expect(botones(raiz(), 'Editar')).toHaveLength(0);
       expect(botones(raiz(), 'Anular')).toHaveLength(0);

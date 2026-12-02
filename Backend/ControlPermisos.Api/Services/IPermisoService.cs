@@ -14,12 +14,15 @@ public sealed record PermisoAlcance(int IdUsuario, string Nivel, int? IdDepartam
     public bool VeTodo => Nivel is PermisoValores.NivelAdmin or PermisoValores.NivelConsulta;
     // Administra áreas, jefes y personal: el general en todo, el de departamento en el suyo.
     public bool Administra => Nivel is PermisoValores.NivelAdmin or PermisoValores.NivelAdminDepartamento;
-    // Ve y exporta, pero no registra: la consulta (en todo) y la secretaría (en su departamento).
-    public bool SoloLectura => Nivel is PermisoValores.NivelConsulta or PermisoValores.NivelSecretaria;
+    // Ve y exporta, pero no registra nada: solo la consulta.
+    public bool SoloLectura => Nivel == PermisoValores.NivelConsulta;
+    // Secretaría de un departamento: registra permisos, vacaciones y salidas de su departamento y
+    // saca sus reportes y memorandos, pero no modifica lo guardado ni administra áreas, jefes o personal.
+    public bool EsSecretaria => Nivel == PermisoValores.NivelSecretaria;
     // El empleado solo ve y registra lo suyo: no modifica lo guardado ni toca el personal.
     public bool EsEmpleado => Nivel == PermisoValores.NivelUsuario;
-    // Editar, anular y mover personal: todos los que registran menos el empleado.
-    public bool ModificaRegistros => !SoloLectura && !EsEmpleado;
+    // Editar, anular y mover personal: los que registran menos la secretaría y el empleado.
+    public bool ModificaRegistros => !SoloLectura && !EsSecretaria && !EsEmpleado;
 
     /// <summary>
     /// Condición SQL que limita al alcance las filas de un área (alias de PERMISO_AREA, por

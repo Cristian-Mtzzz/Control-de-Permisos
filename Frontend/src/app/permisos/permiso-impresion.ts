@@ -29,8 +29,8 @@ function fechaSinDia(dia: string): string {
   return formato({ day: 'numeric', month: 'long', year: 'numeric' }).format(fecha(dia));
 }
 
-// "Martes 10 de n6", "Del martes 10 al miércoles 11 de noviembre de 2026",
-// "Del lunes 30 de noviembre al oviembre de 202martes 1 de diciembre de 2026" o, entre años, las dos fechas completas.
+
+
 export function rangoLargo(desde: string, hasta: string): string {
   if (desde === hasta) return capital(fechaLarga(desde));
   const [inicio, fin] = [fecha(desde), fecha(hasta)];

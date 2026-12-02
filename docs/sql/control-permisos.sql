@@ -168,10 +168,43 @@ CREATE INDEX IX_PERMISO_SOLICITUD_FECHA_FIN ON PERMISO_SOLICITUD (FECHA_FIN);
 CREATE INDEX IX_PERMISO_SOLICITUD_AREA ON PERMISO_SOLICITUD (ID_AREA);
 
 -- -------------------------------------------------------------------------------------
--- 8. Usuarios del Control de permisos, aparte de USUARIOS del inventario (un solo nivel por usuario):
+-- 8. Salidas del puesto de trabajo para reuniones o diligencias. No son permisos: no cuentan
+--    días hábiles ni suman en los límites de PERMISO_PARAMETRO.
+--    FECHA_SALIDA puede ser futura (hoy se registra la de mañana a las 20:00): el tiempo fuera
+--    corre a partir de ella. FECHA_REGRESO la escribe el botón "Registrar regreso" con la hora
+--    del servidor y ahí se guarda en MINUTOS el tiempo que el empleado estuvo fuera.
+--    Anular no borra: ESTADO pasa a ANULADO.
+--    ID_AREA es el área del empleado al registrarla: el historial se queda en esa área.
+-- -------------------------------------------------------------------------------------
+CREATE TABLE PERMISO_SALIDA (
+    ID_SALIDA        NUMBER(10)     NOT NULL,
+    ID_EMPLEADO      NUMBER(10)     NOT NULL,
+    CARGO            VARCHAR2(150 CHAR) NOT NULL,
+    LUGAR            VARCHAR2(200 CHAR) NOT NULL,
+    ASUNTO           VARCHAR2(1000 CHAR) NOT NULL,
+    FECHA_SALIDA     DATE           NOT NULL,
+    FECHA_REGRESO    DATE,
+    MINUTOS          NUMBER(10)     DEFAULT 0 NOT NULL,
+    FECHA_SOLICITUD  DATE           DEFAULT SYSDATE NOT NULL,
+    ESTADO           VARCHAR2(10)   DEFAULT 'ACTIVO' NOT NULL,
+    FECHA_REGISTRO   DATE           DEFAULT SYSDATE NOT NULL,
+    ID_AREA          NUMBER(10)     NOT NULL,
+    CONSTRAINT PK_PERMISO_SALIDA PRIMARY KEY (ID_SALIDA),
+    CONSTRAINT CK_PERMISO_SALIDA_ESTADO CHECK (ESTADO IN ('ACTIVO', 'ANULADO')),
+    CONSTRAINT CK_PERMISO_SALIDA_REGRESO CHECK (FECHA_REGRESO IS NULL OR FECHA_REGRESO >= FECHA_SALIDA),
+    CONSTRAINT FK_PERMISO_SALIDA_AREA FOREIGN KEY (ID_AREA) REFERENCES PERMISO_AREA (ID_AREA)
+);
+CREATE INDEX IX_PERMISO_SALIDA_EMPLEADO ON PERMISO_SALIDA (ID_EMPLEADO, ESTADO);
+-- La pantalla pide las salidas desde una fecha (FECHA_SALIDA >= :desde).
+CREATE INDEX IX_PERMISO_SALIDA_FECHA ON PERMISO_SALIDA (FECHA_SALIDA);
+CREATE INDEX IX_PERMISO_SALIDA_AREA ON PERMISO_SALIDA (ID_AREA);
+
+-- -------------------------------------------------------------------------------------
+-- 9. Usuarios del Control de permisos, aparte de USUARIOS del inventario (un solo nivel por usuario):
 --      PERMISO_ADMIN = 1   -> administrador general (todos los departamentos).
 --      ID_DEPTO_PERMISO    -> jefe (administrador) de ese departamento, o su secretaría cuando
---                             PERMISO_SECRETARIA = 1 (ve y exporta ese departamento, no registra).
+--                             PERMISO_SECRETARIA = 1 (ve ese departamento y registra sus permisos,
+--                             vacaciones y salidas, pero no los modifica ni administra).
 --      ID_AREA_PERMISO     -> jefe de esa área.
 --      ID_EMPLEADO_PERMISO -> ese empleado: ve y registra solo sus propios permisos.
 --    DOMINIO = 1: entra con su cuenta de Active Directory (DOMINIOP); 0: usuario local.
@@ -224,7 +257,7 @@ CREATE UNIQUE INDEX UX_USUARIOS_PERMISOS_EMPL ON USUARIOS_PERMISOS (ID_EMPLEADO_
 COMMIT;
 
 -- -------------------------------------------------------------------------------------
--- 9. Primer departamento y administrador general. Con él se crean las áreas, los jefes y los
+-- 10. Primer departamento y administrador general. Con él se crean las áreas, los jefes y los
 --    demás usuarios desde la pantalla. Antes de ejecutar, cambiar:
 --      :ID_DEPARTAMENTO  -> DEPARTAMENTO_IHSS_ID del departamento que empieza a usar el sistema.
 --      'admin.permisos'  -> el usuario del administrador, y el nombre de la persona.

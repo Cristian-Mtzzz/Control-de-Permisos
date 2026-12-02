@@ -259,25 +259,26 @@ public sealed class PermisosController(IPermisoService permisoService, IPermisoA
         return await areaService.GetAlcance(userId, cancellationToken);
     }
 
-    // Registrar permisos y vacaciones: todos menos la consulta y la secretaría. El empleado
-    // registra los suyos (el servicio valida que sean de él).
+    // Registrar permisos y vacaciones: todos menos la consulta. La secretaría registra los de su
+    // departamento y el empleado los suyos (el servicio valida que sean de él).
     private async Task<PermisoAlcance> EscrituraAlcance(CancellationToken cancellationToken)
     {
         var alcance = await Alcance(cancellationToken);
-        if (!alcance.SoloLectura) return alcance;
-        throw new UnauthorizedAccessException(alcance.Nivel == PermisoValores.NivelSecretaria
-            ? "Tu usuario es de secretaría: puede ver y exportar los permisos del departamento, pero no registrarlos."
-            : "Tu usuario es de consulta: puede ver y exportar, pero no modificar.");
+        return alcance.SoloLectura
+            ? throw new UnauthorizedAccessException("Tu usuario es de consulta: puede ver y exportar, pero no modificar.")
+            : alcance;
     }
 
-    // Editar, anular y mover personal: lo que el empleado tampoco hace con lo que ya registró.
+    // Editar, anular y mover personal: lo que la secretaría y el empleado tampoco hacen con lo ya registrado.
     private async Task<PermisoAlcance> ModificarAlcance(CancellationToken cancellationToken)
     {
         var alcance = await EscrituraAlcance(cancellationToken);
         return alcance.ModificaRegistros
             ? alcance
-            : throw new UnauthorizedAccessException(
-                "Tu usuario registra sus permisos y vacaciones, pero no los modifica: pídele el cambio a tu jefe.");
+            : throw new UnauthorizedAccessException(alcance.EsSecretaria
+                ? "Tu usuario de secretaría registra los permisos y las vacaciones del departamento, pero no los "
+                  + "modifica ni mueve al personal: pídeselo al jefe del departamento."
+                : "Tu usuario registra sus permisos y vacaciones, pero no los modifica: pídele el cambio a tu jefe.");
     }
 
     private async Task<PermisoAlcance> AdminAlcance(CancellationToken cancellationToken)
