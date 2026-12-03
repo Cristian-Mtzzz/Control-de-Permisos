@@ -9,7 +9,6 @@ import {
   permiso, permisos, proximoDiaHabil, proximoSabado, rutasDePrueba, sesion, sinLlamadas, textoDe,
 } from '../testing/ui';
 import { Permiso, PermisoEmpleado, PermisoSesion } from './permisos.models';
-import { Salida } from './salidas.models';
 import { PermisosComponent } from './permisos.component';
 import { dayKey, formatDay, weekRange } from './permisos-resumen';
 
@@ -27,8 +26,6 @@ describe('Pantalla de permisos', () => {
     nivel: PermisoSesion['Nivel'],
     datos: {
       sesion?: PermisoSesion; permisos?: Permiso[]; empleados?: PermisoEmpleado[]; enResumen?: boolean;
-      // Salidas que responde la API al panel de analítica del resumen.
-      salidas?: Salida[];
       // Departamento (si hay filtro de departamento) y área que se eligen arriba al entrar.
       filtro?: [departamento: string | null, area: string];
     } = {},
@@ -51,9 +48,6 @@ describe('Pantalla de permisos', () => {
     expect(carga.request.params.get('desde')).toBe(inicioCarga);
     carga.flush(datos.permisos ?? permisos);
     llamada(http, 'GET', '/permisos/empleados').flush(datos.empleados ?? empleados);
-    await actualizar(fixture);
-    // El panel de analítica del resumen pide las salidas por su cuenta (viven en otra tabla).
-    llamada(http, 'GET', '/salidas').flush(datos.salidas ?? []);
     await actualizar(fixture);
     if (datos.filtro) await filtrar(...datos.filtro);
     // La pantalla abre en el resumen; la mayoría de las pruebas trabajan sobre el registro.
@@ -88,8 +82,8 @@ describe('Pantalla de permisos', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     try {
-      // El panel de analítica pide las salidas cada vez que se muestra el resumen (al entrar, al
-      // refrescar...). Esas llamadas se responden aquí: las salidas tienen sus propias pruebas.
+      // La sección Salidas pide las suyas al abrirse y al refrescar; se responden aquí, porque
+      // esa sección tiene sus propias pruebas.
       http?.match((request) => request.url.endsWith('/salidas')).forEach((request) => request.flush([]));
       http?.verify();
     } finally {

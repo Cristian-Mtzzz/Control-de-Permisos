@@ -287,7 +287,8 @@ export class PermisosComponent {
   // Título de la barra superior: la sección abierta o, con un área a la vista, el área.
   get seccionTitulo(): string {
     if (this.tab === 'personal') return this.veVarias ? 'Personal' : 'Mi personal';
-    if (this.tab === 'areas') return this.esAdmin ? 'Departamentos y áreas' : 'Áreas y jefes';
+    // Los usuarios del sistema solo los ve el administrador general.
+    if (this.tab === 'areas') return this.esAdmin ? 'Departamentos, áreas y usuarios' : 'Áreas de mi departamento';
     if (this.tab === 'salidas') {
       const area = this.nivel === 'JEFE' ? this.sesion?.NombreArea : this.areaFilter > 0 ? this.areaNombre(this.areaFilter) : null;
       if (this.areaFilter === TODAS_AREAS) return 'Salidas de todas las áreas';

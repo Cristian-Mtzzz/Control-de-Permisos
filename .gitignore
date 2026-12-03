@@ -50,3 +50,4 @@ yarn-error.log
 
 # Documentación interna (instrucciones de despliegue y datos del entorno): solo local, no se sube.
 docs/interno/
+memoria.md/

@@ -40,8 +40,11 @@ describe('Sección de departamentos, áreas y usuarios', () => {
     cambios = 0;
     fixture.componentInstance.changed.subscribe(() => cambios++);
     await actualizar(fixture);
-    llamada(http, 'GET', '/permisos/jefes').flush(usuarios);
-    await actualizar(fixture);
+    // Los usuarios del sistema solo los pide el administrador general.
+    if (datos.Nivel === 'ADMIN') {
+      llamada(http, 'GET', '/permisos/jefes').flush(usuarios);
+      await actualizar(fixture);
+    }
   }
 
   // Tras guardar: recarga los usuarios y avisa al panel.
@@ -444,12 +447,13 @@ describe('Sección de departamentos, áreas y usuarios', () => {
   describe('administrador de departamento', () => {
     beforeEach(async () => iniciar(sesion('ADMIN_DEPTO')));
 
-    it('no maneja departamentos y solo administra a los jefes de su departamento', async () => {
+    // Las cuentas de acceso son del administrador general: aquí solo se manejan las áreas.
+    it('no maneja departamentos ni usuarios: solo sus áreas', async () => {
       expect(botones(raiz(), 'Agregar departamento')).toHaveLength(0);
-      expect(texto()).toContain('Usuarios de mi departamento');
-      expect(botones(filaDe(1, 'JEFE SOPORTE'), 'Editar')).toHaveLength(1);
-      expect(filaDe(1, 'ADMIN RRHH').textContent).toContain('Solo el administrador general');
-      expect(filaDe(1, 'JEFE NOMINA').textContent).toContain('Solo el administrador general');
+      expect(botones(raiz(), 'Nuevo usuario')).toHaveLength(0);
+      expect(texto()).not.toContain('Usuarios');
+      expect(botones(raiz(), 'Nueva área')).toHaveLength(1);
+      http.expectNone('/api/permisos/jefes');
     });
 
     it('nueva área va a su departamento sin elegirlo', async () => {
@@ -459,23 +463,6 @@ describe('Sección de departamentos, áreas y usuarios', () => {
       await escribir(fixture, campo(modal(), '#area-nombre'), 'redes');
       await enviar(fixture, formulario());
       expect(llamada(http, 'POST', '/permisos/areas').request.body).toEqual({ Nombre: 'REDES', Estado: null, IdDepartamento: 10 });
-    });
-
-    it('nombra jefes de sus áreas y la secretaría de su departamento', async () => {
-      await clic(fixture, boton(raiz(), 'Nuevo usuario'));
-      expect(opcionesDe(campo(modal(), '#jefe-nivel')))
-        .toEqual(['Usuario (empleado)', 'Jefe de área', 'Secretaría de departamento']);
-      // Con un solo departamento ya va en el suyo.
-      expect(campo<HTMLSelectElement>(modal(), '#jefe-departamento').selectedOptions[0].textContent!.trim()).toBe('INFORMATICA');
-
-      await elegir(fixture, campo(modal(), '#jefe-empleado'), 'LUIS PAZ');
-      await escribir(fixture, campo(modal(), '#jefe-usuario'), 'luis.paz');
-      await elegir(fixture, campo(modal(), '#jefe-nivel'), 'Secretaría de departamento');
-      expect(texto()).toContain('Ve todas las áreas de su departamento y saca sus reportes y memorandos');
-      await enviar(fixture, formulario());
-      // El área solo sirvió para buscar al empleado: la secretaría va al departamento.
-      expect(llamada(http, 'POST', '/permisos/jefes').request.body)
-        .toMatchObject({ Nivel: 'SECRETARIA', IdDepartamento: 10, IdArea: null });
     });
 
   });

@@ -115,10 +115,12 @@
   <p class="field-hint">Un área solo se puede desactivar cuando ya no tiene personal ni jefe activo.</p>
 </section>
 
+<!-- Las cuentas de acceso las maneja solo el administrador general. -->
+@if (esAdmin) {
 <section class="workshop-section">
   <div class="workshop-actions">
     <div>
-      <h2>{{ esAdmin ? 'Usuarios del sistema' : 'Usuarios de mi departamento' }}</h2>
+      <h2>Usuarios del sistema</h2>
     </div>
     <div class="workshop-actions-group">
       <button type="button" (click)="openJefeWindow()" [disabled]="isSaving">Nuevo usuario</button>
@@ -178,6 +180,7 @@
     </table>
   </div>
 </section>
+}
 
 <!-- Agregar un departamento de DEPARTAMENTO_IHSS al control de permisos. -->
 @if (activeWindow === 'departamento') {

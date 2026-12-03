@@ -211,13 +211,13 @@ public sealed class PermisosController(IPermisoService permisoService, IPermisoA
 
     [HttpGet("jefes")]
     public async Task<ActionResult<IReadOnlyList<PermisoJefeDto>>> GetJefes(CancellationToken cancellationToken) =>
-        Ok(await areaService.GetJefes(await AdminAlcance(cancellationToken), cancellationToken));
+        Ok(await areaService.GetJefes(await AdminGeneralAlcance(cancellationToken, "los usuarios del sistema"), cancellationToken));
 
     [HttpPost("jefes")]
     public async Task<IActionResult> CreateJefe(SavePermisoJefeDto jefe, CancellationToken cancellationToken)
     {
         if (ValidateJefe(jefe) is { } message) return BadRequest(new { Message = message });
-        await areaService.CreateJefe(await AdminAlcance(cancellationToken), jefe, cancellationToken);
+        await areaService.CreateJefe(await AdminGeneralAlcance(cancellationToken, "los usuarios del sistema"), jefe, cancellationToken);
         return NoContent();
     }
 
@@ -226,7 +226,7 @@ public sealed class PermisosController(IPermisoService permisoService, IPermisoA
     {
         if (idUsuario <= 0) return BadRequest(new { Message = "El usuario no es válido." });
         if (ValidateJefe(jefe) is { } message) return BadRequest(new { Message = message });
-        return await areaService.UpdateJefe(await AdminAlcance(cancellationToken), idUsuario, jefe, cancellationToken)
+        return await areaService.UpdateJefe(await AdminGeneralAlcance(cancellationToken, "los usuarios del sistema"), idUsuario, jefe, cancellationToken)
             ? NoContent()
             : NotFound(new { Message = "No se encontró el usuario indicado o no lo administras." });
     }
@@ -235,7 +235,7 @@ public sealed class PermisosController(IPermisoService permisoService, IPermisoA
     public async Task<IActionResult> ResetJefePassword(int idUsuario, CancellationToken cancellationToken)
     {
         if (idUsuario <= 0) return BadRequest(new { Message = "El usuario no es válido." });
-        return await areaService.ResetJefePassword(await AdminAlcance(cancellationToken), idUsuario, cancellationToken)
+        return await areaService.ResetJefePassword(await AdminGeneralAlcance(cancellationToken, "los usuarios del sistema"), idUsuario, cancellationToken)
             ? NoContent()
             : NotFound(new { Message = "Solo se restablece la contraseña de usuarios locales que administras." });
     }
@@ -244,7 +244,7 @@ public sealed class PermisosController(IPermisoService permisoService, IPermisoA
     public async Task<IActionResult> DeleteJefe(int idUsuario, CancellationToken cancellationToken)
     {
         if (idUsuario <= 0) return BadRequest(new { Message = "El usuario no es válido." });
-        return await areaService.DeleteJefe(await AdminAlcance(cancellationToken), idUsuario, cancellationToken)
+        return await areaService.DeleteJefe(await AdminGeneralAlcance(cancellationToken, "los usuarios del sistema"), idUsuario, cancellationToken)
             ? NoContent()
             : NotFound(new { Message = "No se encontró el usuario indicado o no lo administras." });
     }
@@ -289,12 +289,15 @@ public sealed class PermisosController(IPermisoService permisoService, IPermisoA
             : throw new UnauthorizedAccessException("Solo un administrador de permisos puede hacer esto.");
     }
 
-    private async Task<PermisoAlcance> AdminGeneralAlcance(CancellationToken cancellationToken)
+    // Departamentos y usuarios del sistema: solo el administrador general. El administrador de
+    // departamento maneja sus áreas y su personal, pero no crea ni cambia cuentas de acceso.
+    private async Task<PermisoAlcance> AdminGeneralAlcance(
+        CancellationToken cancellationToken, string queEs = "los departamentos")
     {
         var alcance = await Alcance(cancellationToken);
         return alcance.EsAdmin
             ? alcance
-            : throw new UnauthorizedAccessException("Solo el administrador general maneja los departamentos.");
+            : throw new UnauthorizedAccessException($"Solo el administrador general maneja {queEs}.");
     }
 
     // Reglas de forma; las de negocio (área, días hábiles, choques y límites) las aplica el servicio.

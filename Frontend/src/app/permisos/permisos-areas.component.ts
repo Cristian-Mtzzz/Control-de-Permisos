@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject, input, output } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable, finalize } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
@@ -27,9 +27,9 @@ const emptyJefe = (): SavePermisoJefeRequest => ({
   templateUrl: './permisos-areas.component.html',
 })
 // Administración del Control de permisos. El administrador general maneja los departamentos
-// que usan el sistema, sus áreas y todos los usuarios con cualquier nivel; el administrador de
-// departamento, las áreas de su departamento y sus jefes.
-export class PermisosAreasComponent {
+// que usan el sistema, sus áreas y todos los usuarios del sistema; el administrador de
+// departamento, solo las áreas de su departamento.
+export class PermisosAreasComponent implements OnInit {
   private readonly permisosService = inject(PermisosService);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly authService = inject(AuthService);
@@ -63,7 +63,9 @@ export class PermisosAreasComponent {
   jefeEmpleadoId = 0;
   jefeAEliminar: PermisoJefe | null = null;
 
-  constructor() {
+  // Las cuentas de acceso son del administrador general: el de departamento maneja sus áreas y su
+  // personal, pero ni ve ni toca los usuarios (la API rechaza esas llamadas igual).
+  ngOnInit(): void {
     this.loadJefes();
   }
 
@@ -142,6 +144,7 @@ export class PermisosAreasComponent {
   }
 
   loadJefes(): void {
+    if (!this.esAdmin) return;
     this.permisosService.getJefes().subscribe({
       next: (jefes) => { this.jefes = jefes; this.changeDetector.markForCheck(); },
       error: (error) => {
