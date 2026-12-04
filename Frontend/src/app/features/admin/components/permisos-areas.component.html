@@ -1,0 +1,121 @@
+<!-- Áreas (jefaturas): el administrador general las de todos los departamentos; el de
+  departamento, las del suyo. -->
+@if (message) { <p class="feedback success" role="status">{{ message }}</p> }
+@if (errorMessage && !ventanaAbierta) { <p class="feedback error" role="alert">{{ errorMessage }}</p> }
+
+<section class="workshop-section">
+  <div class="workshop-actions">
+    <div>
+      @if (!esAdmin) { <p class="eyebrow">{{ sesion().NombreDepartamento }}</p> }
+     
+    </div>
+    <div class="workshop-actions-group">
+      <button type="button" (click)="openAreaWindow()" [disabled]="isSaving">Nueva área</button>
+    </div>
+  </div>
+
+  <div class="permisos-filters">
+    <input type="search" class="permisos-search" [(ngModel)]="busqueda" (ngModelChange)="actualizarFiltro()"
+      name="areasBusqueda" placeholder="Buscar área" aria-label="Buscar área" />
+    @if (variosDepartamentos) {
+    <select [(ngModel)]="deptoFiltro" (ngModelChange)="actualizarFiltro()" name="areasDepto" aria-label="Departamento">
+      <option [ngValue]="0">Todos los departamentos</option>
+      @for (departamento of sesion().Departamentos; track departamento.IdDepartamento) {
+      <option [ngValue]="departamento.IdDepartamento">{{ departamento.Nombre }}</option>
+      }
+    </select>
+    }
+    <select sinBusqueda [(ngModel)]="estadoFiltro" (ngModelChange)="actualizarFiltro()" name="areasEstado" aria-label="Estado">
+      <option value="">Todos los estados</option>
+      <option value="ACTIVO">Activas</option>
+      <option value="INACTIVO">Inactivas</option>
+    </select>
+    <app-table-page-size [(page)]="page" [(pageSize)]="pageSize" />
+  </div>
+
+  <div class="table-wrap">
+    <table class="resumen-table">
+      <thead>
+        <tr>
+          <th>Área</th>
+          @if (variosDepartamentos) { <th>Departamento</th> }
+          <th class="num">Empleados</th>
+          <th class="num">Jefes activos</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (area of filtradas | page: page : pageSize; track area.IdArea) {
+        <tr [class.permiso-anulado]="area.Estado !== 'ACTIVO'">
+          <td>{{ area.Nombre }}</td>
+          @if (variosDepartamentos) { <td>{{ departamentoNombre(area.IdDepartamento) }}</td> }
+          <td class="num">{{ area.Empleados }}</td>
+          <td class="num">{{ area.Jefes }}</td>
+          <td><span class="estado-badge" [class.anulado]="area.Estado !== 'ACTIVO'">{{ area.Estado }}</span></td>
+          <td class="row-actions row-actions-inline">
+            <button type="button" class="secondary icon-button icon-editar" data-tip="Editar" (click)="openAreaWindow(area)" [disabled]="isSaving">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
+              <span class="sr-only">Editar</span>
+            </button>
+            @let desactivarArea = area.Estado === 'ACTIVO';
+            <button type="button" [class]="(desactivarArea ? 'danger' : 'secondary') + ' icon-button'"
+              [attr.data-tip]="desactivarArea ? 'Desactivar' : 'Activar'" (click)="toggleArea(area)" [disabled]="isSaving">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path [attr.d]="desactivarArea ? 'M5.6 5.6l12.8 12.8' : 'm8 12 3 3 5-6'" />
+              </svg>
+              <span class="sr-only">{{ desactivarArea ? 'Desactivar' : 'Activar' }}</span>
+            </button>
+          </td>
+        </tr>
+        } @empty {
+        <tr>
+          <td [attr.colspan]="variosDepartamentos ? 6 : 5" class="empty">
+            @if (sesion().Areas.length === 0) {
+            Todavía no hay áreas.
+            } @else {
+            Ninguna área coincide con la búsqueda.
+            <button type="button" class="link-button" (click)="limpiarFiltros()">Limpiar filtros</button>
+            }
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <app-table-paginator [total]="filtradas.length" [(page)]="page" [pageSize]="pageSize" label="Paginación de áreas" />
+  <p class="field-hint">Un área solo se puede desactivar cuando ya no tiene personal ni jefe activo.</p>
+</section>
+
+<!-- Alta o cambio de nombre de un área. -->
+@if (ventanaAbierta) {
+<div class="modal-backdrop" role="presentation">
+  <section class="workshop-modal" role="dialog" aria-modal="true" aria-labelledby="area-form-title"
+    (click)="$event.stopPropagation()">
+    <div class="modal-heading">
+      <div>
+        <h2 id="area-form-title">{{ editingAreaId === null ? 'Crear área' : 'Editar área' }}</h2>
+        @if (!esAdmin) { <p class="modal-subtitle">{{ sesion().NombreDepartamento }}</p> }
+      </div>
+      <button type="button" class="modal-close" aria-label="Cerrar ventana" (click)="closeWindow()">×</button>
+    </div>
+    <form (ngSubmit)="saveArea()">
+      @if (errorMessage) { <p class="feedback error" role="alert">{{ errorMessage }}</p> }
+      @if (esAdmin && editingAreaId === null) {
+      <label for="area-departamento">Departamento</label>
+      <select id="area-departamento" [(ngModel)]="areaDepartamentoId" name="areaDepartamento">
+        <option [ngValue]="null">Selecciona el departamento</option>
+        @for (departamento of departamentosActivos; track departamento.IdDepartamento) {
+        <option [ngValue]="departamento.IdDepartamento">{{ departamento.Nombre }}</option>
+        }
+      </select>
+      }
+      <label for="area-nombre">Nombre del área</label>
+      <input id="area-nombre" type="text" appMayusculas [(ngModel)]="areaNombre" name="areaNombre" maxlength="100"
+        placeholder="Ejemplo: DESARROLLO" required />
+      <button type="submit" [disabled]="isSaving || !areaCompleta">{{ isSaving ? 'Guardando...' : 'Guardar' }}</button>
+    </form>
+  </section>
+</div>
+}

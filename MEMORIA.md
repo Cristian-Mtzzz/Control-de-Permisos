@@ -1,5 +1,5 @@
 # Memoria del proyecto: Control de Permisos
-_Última actualización: 2026-12-03_
+_Última actualización: 2026-12-04_
 
 ## Qué es
 Sistema web para registrar y controlar permisos, vacaciones y salidas del puesto de trabajo de los
@@ -13,24 +13,25 @@ Usuarios: administración general, jefes de departamento, secretarías, jefes de
 - Correr API: `cd Backend/ControlPermisos.Api` y `dotnet run` → http://localhost:5080 (`/swagger`).
 - Correr frontend: `cd Frontend`, `npm ci` la primera vez, `npm start` → http://localhost:50307.
 - Probar API: `cd Backend` y `dotnet test` (no necesita Oracle). 108 pruebas.
-- Probar frontend: `cd Frontend` y `npx ng test --watch=false`. 17 archivos / 196 pruebas.
+- Probar frontend: `cd Frontend` y `npx ng test --watch=false`. 19 archivos / 213 pruebas.
 - Detalle completo de puesta en marcha y tablas: `README.md` y `docs/base-de-datos.md`.
 
 ## Estructura clave
-- `Backend/ControlPermisos.Api/Controllers/` — `AuthController`, `PermisosController` (permisos,
-  vacaciones, personal, departamentos, áreas y usuarios), `SalidasController`, `HealthController`.
-- `Backend/ControlPermisos.Api/Services/` — reglas y acceso a datos: `PermisoService`,
-  `SalidaService`, `PermisoAreaService` (alcance por nivel), `PermisoReglas`, `PermisoParametros`,
-  `AuthService`, `PasswordHashing`, `LoginAttemptLimiter`.
-- `Backend/ControlPermisos.Api/Data/OracleRepository.cs` — SQL directo: `ReadList`, `ReadRows`,
-  `Execute`, `InTransaction`, `LockTable`, `NextId`.
-- `Backend/ControlPermisos.Api.Tests/` — pruebas de la API con xUnit.
-- `Frontend/src/app/permisos/` — pantalla principal por pestañas: `permisos.component`,
-  `permisos-areas.component` (mantenimiento), `permisos-personal.component`, `salidas.component`,
-  y los módulos de impresión y reporte (`memo-pdf`, `permiso-impresion`, `permisos-report`,
-  `permisos-resumen`, `salidas-report`).
-- `docs/sql/` — tablas del esquema y migraciones (una por cambio de base, en orden).
-- `docs/interno/` — despliegue y scripts internos; `docs/base-de-datos.md`, el diccionario de datos.
+- Backend por capas y, dentro, por módulo (Auth, Permisos, Salidas). Los `namespace` NO siguen
+  las subcarpetas (siguen siendo `ControlPermisos.Api.Services` / `.Models`): decisión para no tocar usings.
+  - `Controllers/` — Auth, Permisos (permisos, vacaciones, personal, departamentos, áreas, usuarios), Salidas, Health.
+  - `Services/Permisos/` — `PermisoService`, `PermisoAreaService` (alcance por nivel, áreas, usuarios),
+    `PermisoReglas`, `PermisoParametros`. `Services/Auth/`, `Services/Salidas/`.
+  - `Data/OracleRepository.cs` — SQL directo: `ReadList`, `ReadRows`, `Execute`, `InTransaction`, `NextId`.
+- Frontend `src/app/`: `core/` (api-url, auth: servicio, guardas, interceptor), `features/<módulo>/`
+  con `components/ models/ services/ utils/`, `shared/` (`components/ directives/ utils/`), `testing/ui.ts`.
+  - `features/permisos/` — panel (`permisos.component`, menú lateral y pestañas), personal, memo-pdf,
+    permiso-impresion, permisos-report, permisos-resumen.
+  - `features/salidas/`, `features/auth/` (login y cambio de contraseña).
+  - `features/admin/components/` — `permisos-departamentos`, `permisos-areas`, `permisos-usuarios`.
+  - `shared/utils/busqueda.ts` — `coincideBusqueda` (palabras en cualquier orden, sin tildes).
+- Las URL siguen siendo `/login`, `/change-password` y `/permisos` (la reorganización fue de archivos).
+- `docs/sql/` — tablas y migraciones; `docs/base-de-datos.md` — diccionario de datos.
 
 ## Convenciones
 - Todo el código, los mensajes al usuario y los comentarios en español.
@@ -73,6 +74,19 @@ Usuarios: administración general, jefes de departamento, secretarías, jefes de
   de vacaciones, y ve todos los registros de su departamento. Se revisó el 2026-12-03 y no le
   faltaba nada; lo que parecía faltar era caché del navegador.
 
+- 2026-12-04 — menú lateral: "Mantenimiento" (pestañas Departamentos | Áreas) y "Usuarios" aparte.
+  Departamentos y Usuarios solo el administrador general; el de departamento entra a Mantenimiento
+  directo a sus áreas, sin pestañas. Tablas con buscador, filtros y paginación de 25.
+- 2026-12-04 — formulario de usuario con campos fijos por nivel también al editar: JEFE pide
+  departamento y área; USUARIO pide el empleado dueño (antes no salía al editar y el botón quedaba
+  bloqueado); la cuenta propia no puede cambiar su nivel ni su estado.
+- 2026-12-04 — el usuario quitó a propósito los títulos h2 de los tres módulos de mantenimiento.
+- 2026-12-04 — todos los buscadores usan `coincideBusqueda` (palabras en cualquier orden, sin tildes).
+- 2026-12-04 — permisos, vacaciones y salidas listan también a los empleados sin área ("· sin área")
+  para quien maneja personal (no secretaría): se elige el área y al guardar se hace PUT
+  /permisos/personal/{id} y luego el registro. El reporte sigue sin listar a los sin área.
+- 2026-12-04 — áreas viejas pasadas a mayúsculas (docs/sql/migracion-areas-mayusculas.sql, ejecutada).
+
 ## Trampas conocidas
 - `ng test` falla con "failed to find the runner" si se corre desde la ruta en minúscula (`c:`).
   Correrlo desde PowerShell con la unidad en mayúscula (`C:`).
@@ -84,6 +98,16 @@ Usuarios: administración general, jefes de departamento, secretarías, jefes de
   cosmético: el script corre igual.
 - Al parchear código con backticks o `${}` (plantillas de TypeScript), usar las herramientas de
   edición, nunca un heredoc de bash: la expansión del shell rompe el archivo.
+- Los formularios de permisos, vacaciones y salidas solo listan empleados CON área asignada
+  (PERMISO_AREA_EMPLEADO) y de departamentos habilitados. El 2026-12-04, 255 de 282 empleados de
+  departamentos habilitados no tenían área: si "no aparece" un empleado, revisar eso primero.
+- git mv falla con archivos nuevos sin seguimiento: mover esos con fs/mv.
+- `SearchableSelectDirective` envuelve cada select: al destruirse debe quitar su envoltorio
+  (`wrapper.remove()`), si no, los select dentro de @if dejaban cajas huérfanas duplicadas.
+- Con RxJS, `request = a.pipe(switchMap(() => request))` se llama a sí misma en bucle: guardar
+  antes la petición en una constante.
+- El ng serve del usuario (puerto 50307) se levantó desde `permisosrontend` en minúscula y no
+  recompila los cambios: para probar, levantar otro en 50317 y copiar el token de localStorage.
 - El frontend sirve `/api` por `proxy.conf.json`; si la API no está arriba, la pantalla falla sin
   mensaje claro.
 
@@ -92,5 +116,4 @@ Usuarios: administración general, jefes de departamento, secretarías, jefes de
       misma franja; hoy cada módulo valida solo lo suyo.
 - [ ] Índice único en `PERMISO_SALIDA` (empleado + fecha de salida) para que la base rechace el
       duplicado aunque falle la validación de la aplicación.
-- [ ] Hay cambios sin commit en `PermisosController.cs`, los componentes de permisos y áreas y sus
-      pruebas, más el borrado de `resumen-analitica*`. Todo con pruebas verdes.
+- [ ] Hay cambios sin commit: mantenimiento separado, usuarios, reorganización de carpetas, buscadores y empleados sin área. 218 pruebas front verdes.

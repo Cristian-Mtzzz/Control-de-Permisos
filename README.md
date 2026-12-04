@@ -22,17 +22,25 @@ Sistema web para registrar y controlar los permisos de los empleados de una inst
 
 ```
 Backend/ControlPermisos.Api/        API REST
-├── Controllers/                    Endpoints HTTP
-├── Services/                       Reglas de negocio y acceso a datos
-├── Models/                         Objetos de entrada y salida
+├── Controllers/                    Endpoints HTTP (Auth, Permisos, Salidas, Health)
+├── Services/                       Reglas de negocio y acceso a datos, por módulo
+│   ├── Auth/                       Inicio de sesión, contraseñas y límites de intentos
+│   ├── Permisos/                   Permisos, vacaciones, personal, departamentos, áreas y usuarios
+│   └── Salidas/                    Salidas del puesto de trabajo
+├── Models/                         Objetos de entrada y salida, por módulo (Auth, Permisos, Salidas)
 ├── Data/                           Conexión a Oracle
 └── Infrastructure/                 Manejo de errores, cabeceras de seguridad y límites de login
 Backend/ControlPermisos.Api.Tests/  Pruebas de la API (no necesitan Oracle)
 
 Frontend/src/app/                   Aplicación Angular
-├── auth/                           Inicio de sesión y sesión
-├── permisos/                       Permisos, personal, departamentos, áreas y usuarios
-└── shared/                         Componentes y utilidades comunes
+├── core/                           Dirección de la API y sesión (servicio, guardas e interceptor JWT)
+├── features/                       Un módulo por carpeta, cada uno con components/, models/, services/ y utils/
+│   ├── auth/                       Inicio de sesión y cambio de contraseña
+│   ├── permisos/                   Panel, permisos, vacaciones, personal, reportes y memorandos
+│   ├── salidas/                    Salidas del puesto de trabajo y su reporte
+│   └── admin/                      Mantenimiento (departamentos y áreas) y usuarios del sistema
+├── shared/                         Comunes: components/, directives/ y utils/
+└── testing/                        Ayudantes de las pruebas
 
 docs/base-de-datos.md               Qué guarda cada tabla, sus columnas y relaciones
 docs/sql/control-permisos.sql       Tablas del sistema para un esquema nuevo
@@ -42,6 +50,7 @@ docs/sql/migracion-tope-mensual.sql       Tope de 2 días de permiso por emplead
 docs/sql/migracion-vacaciones.sql         Admite las vacaciones (tipo VAC) en PERMISO_SOLICITUD
 docs/sql/migracion-no-pago.sql            No. de pago escrito en cada permiso (PERMISO_SOLICITUD.NO_PAGO)
 docs/sql/migracion-lugar-telefono.sql     Lugar y teléfono del permiso por día (para su formato impreso)
+docs/sql/migracion-areas-mayusculas.sql   Nombres de área anteriores a la regla pasados a mayúsculas
 ```
 
 ## Ejecutar en local

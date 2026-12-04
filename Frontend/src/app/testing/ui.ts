@@ -4,9 +4,9 @@ import { HttpTestingController, TestRequest } from '@angular/common/http/testing
 import { HttpRequest } from '@angular/common/http';
 import {
   Permiso, PermisoArea, PermisoDepartamento, PermisoEmpleado, PermisoJefe, PermisoSesion,
-} from '../permisos/permisos.models';
-import { dayKey } from '../permisos/permisos-resumen';
-import { Salida } from '../permisos/salidas.models';
+} from '../features/permisos/models/permisos.models';
+import { dayKey } from '../features/permisos/utils/permisos-resumen';
+import { Salida } from '../features/salidas/models/salidas.models';
 
 // Ayudas de las pruebas de pantalla: buscan botones y campos como los ve el usuario, simulan
 // clics y escritura, y responden las llamadas a la API (bien o con error).

@@ -1,0 +1,134 @@
+<!-- Departamentos que usan el control de permisos (solo el administrador general). -->
+@if (message) { <p class="feedback success" role="status">{{ message }}</p> }
+@if (errorMessage && !ventanaAbierta) { <p class="feedback error" role="alert">{{ errorMessage }}</p> }
+
+<section class="workshop-section">
+  <div class="workshop-actions">
+    <div>
+   
+    </div>
+    <div class="workshop-actions-group">
+      <button type="button" (click)="openDepartamentoWindow()" [disabled]="isSaving">Agregar departamento</button>
+    </div>
+  </div>
+
+  <div class="permisos-filters">
+    <input type="search" class="permisos-search" [(ngModel)]="busqueda" (ngModelChange)="actualizarFiltro()"
+      name="departamentosBusqueda" placeholder="Buscar departamento" aria-label="Buscar departamento" />
+    <select sinBusqueda [(ngModel)]="estadoFiltro" (ngModelChange)="actualizarFiltro()" name="departamentosEstado" aria-label="Estado">
+      <option value="">Todos los estados</option>
+      <option value="ACTIVO">Activos</option>
+      <option value="INACTIVO">Inactivos</option>
+    </select>
+    <app-table-page-size [(page)]="page" [(pageSize)]="pageSize" />
+  </div>
+
+  <div class="table-wrap">
+    <table class="resumen-table">
+      <thead>
+        <tr>
+          <th>Departamento</th>
+          <th class="num">Áreas activas</th>
+          <th class="num">Empleados</th>
+          <th>Jornada</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (departamento of filtrados | page: page : pageSize; track departamento.IdDepartamento) {
+        <tr [class.permiso-anulado]="departamento.Estado !== 'ACTIVO'">
+          <td>{{ departamento.Nombre }}</td>
+          <td class="num">{{ departamento.Areas }}</td>
+          <td class="num">{{ departamento.Empleados }}</td>
+          <td>{{ departamento.HoraInicioJornada }} a {{ departamento.HoraFinJornada }}</td>
+          <td>
+            <span class="estado-badge" [class.anulado]="departamento.Estado !== 'ACTIVO'">{{ departamento.Estado }}</span>
+          </td>
+          <td class="row-actions row-actions-inline">
+            @let desactivarDepto = departamento.Estado === 'ACTIVO';
+            <button type="button" [class]="(desactivarDepto ? 'danger' : 'secondary') + ' icon-button'"
+              [attr.data-tip]="desactivarDepto ? 'Desactivar' : 'Activar'" (click)="toggleDepartamento(departamento)" [disabled]="isSaving">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path [attr.d]="desactivarDepto ? 'M5.6 5.6l12.8 12.8' : 'm8 12 3 3 5-6'" />
+              </svg>
+              <span class="sr-only">{{ desactivarDepto ? 'Desactivar' : 'Activar' }}</span>
+            </button>
+          </td>
+        </tr>
+        } @empty {
+        <tr>
+          <td colspan="6" class="empty">
+            @if (sesion().Departamentos.length === 0) {
+            Todavía no hay departamentos.
+            } @else {
+            Ningún departamento coincide con la búsqueda.
+            <button type="button" class="link-button" (click)="limpiarFiltros()">Limpiar filtros</button>
+            }
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <app-table-paginator [total]="filtrados.length" [(page)]="page" [pageSize]="pageSize" label="Paginación de departamentos" />
+  <p class="field-hint">
+    Un departamento solo se puede desactivar sin áreas activas ni administradores. La jornada y los límites
+    propios de un departamento se configuran en la base de datos; si no tiene, usa los generales.
+  </p>
+</section>
+
+<!-- Agregar un departamento de DEPARTAMENTO_IHSS al control de permisos. -->
+@if (ventanaAbierta) {
+<div class="modal-backdrop" role="presentation">
+  <section class="workshop-modal" role="dialog" aria-modal="true" aria-labelledby="departamento-form-title"
+    (click)="$event.stopPropagation()">
+    <div class="modal-heading">
+      <div>
+        <h2 id="departamento-form-title">Agregar departamento</h2>
+        <p class="modal-subtitle">Sus empleados activos podrán asignarse a sus áreas.</p>
+      </div>
+      <button type="button" class="modal-close" aria-label="Cerrar ventana" (click)="closeWindow()">×</button>
+    </div>
+    <form (ngSubmit)="agregarDepartamento()">
+      @if (errorMessage) { <p class="feedback error" role="alert">{{ errorMessage }}</p> }
+      <!-- En orden: la regional habilita sus edificios y el edificio, sus departamentos. -->
+      <div class="form-pair">
+        <div>
+          <label for="departamento-regional">Regional</label>
+          <select id="departamento-regional" [(ngModel)]="regionalFiltro" (ngModelChange)="cambiarFiltroDepartamento()"
+            name="departamentoRegional">
+            <option [ngValue]="0">Selecciona la regional</option>
+            @for (regional of regionales; track regional.Id) {
+            <option [ngValue]="regional.Id">{{ regional.Nombre }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label for="departamento-edificio">Edificio</label>
+          <select id="departamento-edificio" [(ngModel)]="edificioFiltro" (ngModelChange)="cambiarFiltroDepartamento()"
+            name="departamentoEdificio" [disabled]="regionalFiltro === 0">
+            <option [ngValue]="0">{{ regionalFiltro === 0 ? 'Primero elige la regional' : 'Selecciona el edificio' }}</option>
+            @for (edificio of edificios; track edificio.Id) {
+            <option [ngValue]="edificio.Id">{{ edificio.Nombre }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <label for="departamento-nuevo">Departamento</label>
+      <select id="departamento-nuevo" [(ngModel)]="nuevoDepartamentoId" name="departamentoNuevo" [disabled]="edificioFiltro === 0">
+        <option [ngValue]="0">{{ edificioFiltro === 0 ? 'Primero elige el edificio' : 'Selecciona el departamento' }}</option>
+        @for (departamento of departamentosFiltrados; track departamento.IdDepartamento) {
+        <option [ngValue]="departamento.IdDepartamento">{{ departamento.Nombre }}</option>
+        }
+      </select>
+      @if (edificioFiltro !== 0) {
+      <p class="field-hint">{{ departamentosFiltrados.length }} departamento(s) disponibles en este edificio.</p>
+      }
+      <button type="submit" [disabled]="isSaving || nuevoDepartamentoId === 0">{{ isSaving ? 'Guardando...' : 'Agregar' }}</button>
+    </form>
+  </section>
+</div>
+}

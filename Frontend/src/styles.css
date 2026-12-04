@@ -159,7 +159,7 @@ button {
 
 /* -- Botones. Sin clase: acción principal. -- */
 .workspace button:where(:not(.secondary, .danger, .danger-solid, .link-button, .empleado-link, .modal-close,
-    .searchable-select-toggle, .nav-item, .vista-tab, .tipo-option, .table-paginator-buttons button)) {
+    .searchable-select-toggle, .nav-item, .vista-tab, .mantenimiento-tab, .tipo-option, .table-paginator-buttons button)) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -176,7 +176,7 @@ button {
 }
 
 .workspace button:where(:not(.secondary, .danger, .danger-solid, .link-button, .empleado-link, .modal-close,
-    .searchable-select-toggle, .nav-item, .vista-tab, .tipo-option, .table-paginator-buttons button)):hover:not(:disabled) {
+    .searchable-select-toggle, .nav-item, .vista-tab, .mantenimiento-tab, .tipo-option, .table-paginator-buttons button)):hover:not(:disabled) {
     border-color: var(--primario-hover);
     background: var(--primario-hover);
 }

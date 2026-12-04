@@ -2,7 +2,7 @@ import { NgZone } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
-import { AuthService } from './auth/auth.service';
+import { AuthService } from './core/auth/auth.service';
 import { rutasDePrueba } from './testing/ui';
 
 // La actividad del usuario se escucha fuera de Angular para no recalcular la pantalla con cada
