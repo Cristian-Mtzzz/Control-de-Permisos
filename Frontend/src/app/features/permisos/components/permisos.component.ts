@@ -359,6 +359,7 @@ export class PermisosComponent {
     idDepartamento: this.deptoFilter,
     // El jefe y el empleado reciben de la API solo lo suyo: no hace falta filtrar por área.
     idsArea: this.veVarias ? [...this.areasAlcance] : null,
+    todasLasAreas: this.areaFilter === TODAS_AREAS,
     nombre: this.alcanceNombre,
   }));
 
@@ -1249,12 +1250,13 @@ export class PermisosComponent {
     // El jefe, los de su área; los demás, los del área elegida o, con "Todas las áreas", los de
     // cualquier área del departamento.
     const areaJefe = this.sesion?.IdArea ?? 0;
-    // Los que no tienen área también salen para quien maneja personal: al guardar se les asigna
-    // una (ver necesitaArea). La secretaría no asigna áreas, así que solo ve a los que ya tienen.
+    // Con un área elegida arriba solo salen los de esa área. Los que no tienen área salen solo con
+    // "Todas las áreas" y para quien maneja personal (no el jefe ni la secretaría): al guardar se les
+    // asigna una (ver necesitaArea).
     const disponibles = this.empleados.filter((empleado) =>
       (empleado.IdArea !== null
         ? (this.veVarias ? this.areasAlcance.has(empleado.IdArea) : areaJefe === 0 || empleado.IdArea === areaJefe)
-        : this.manejaPersonal)
+        : this.manejaPersonal && this.nivel !== 'JEFE' && this.areaFilter === TODAS_AREAS)
       && (this.deptoFilter === 0 || empleado.IdDepartamento === this.deptoFilter));
     const permiso = this.permisos.find((item) => item.IdPermiso === this.editingId);
     if (!permiso || disponibles.some((empleado) => empleado.IdEmpleado === permiso.IdEmpleado)) return disponibles;

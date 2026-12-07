@@ -21,6 +21,8 @@ export class AppSidebarComponent {
   });
   readonly roleLabel = computed(() => {
     const nivel = this.authService.currentUser()?.Nivel;
+    // En la barra, la cuenta de un empleado se presenta solo como "Empleado".
+    if (nivel === 'USUARIO') return 'Empleado';
     return nivel ? nivelLabel(nivel) : '';
   });
   readonly initials = computed(() => this.userName()

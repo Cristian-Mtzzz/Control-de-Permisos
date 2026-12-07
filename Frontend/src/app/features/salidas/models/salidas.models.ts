@@ -60,6 +60,8 @@ export interface SalidaAlcance {
   falta: boolean;
   idDepartamento: number;
   idsArea: number[] | null;
+  // Arriba está elegido "Todas las áreas": solo entonces se ofrecen los empleados sin área.
+  todasLasAreas?: boolean;
   // Departamento y área a la vista ("GERENCIA DE INFORMATICA · Todas las áreas"), para el reporte.
   nombre: string;
 }

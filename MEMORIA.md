@@ -85,6 +85,8 @@ Usuarios: administración general, jefes de departamento, secretarías, jefes de
 - 2026-12-04 — permisos, vacaciones y salidas listan también a los empleados sin área ("· sin área")
   para quien maneja personal (no secretaría): se elige el área y al guardar se hace PUT
   /permisos/personal/{id} y luego el registro. El reporte sigue sin listar a los sin área.
+- 2026-12-07 — formularios: el jefe solo ve a los de su área; con un área elegida arriba solo salen los
+  de esa área; los sin área solo con "Todas las áreas" (alcance.todasLasAreas en Salidas).
 - 2026-12-04 — áreas viejas pasadas a mayúsculas (docs/sql/migracion-areas-mayusculas.sql, ejecutada).
 
 ## Trampas conocidas
@@ -102,6 +104,8 @@ Usuarios: administración general, jefes de departamento, secretarías, jefes de
   (PERMISO_AREA_EMPLEADO) y de departamentos habilitados. El 2026-12-04, 255 de 282 empleados de
   departamentos habilitados no tenían área: si "no aparece" un empleado, revisar eso primero.
 - git mv falla con archivos nuevos sin seguimiento: mover esos con fs/mv.
+- Las celdas de tabla (`td.row-actions`) no llevan display:flex: dejan de ser celdas y la fila se
+  ve montada. El espacio entre botones va con margen.
 - `SearchableSelectDirective` envuelve cada select: al destruirse debe quitar su envoltorio
   (`wrapper.remove()`), si no, los select dentro de @if dejaban cajas huérfanas duplicadas.
 - Con RxJS, `request = a.pipe(switchMap(() => request))` se llama a sí misma en bucle: guardar

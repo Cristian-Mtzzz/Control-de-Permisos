@@ -422,16 +422,24 @@ button {
     color: var(--gris-2);
 }
 
+/* La celda de acciones sigue siendo celda de tabla: con display:flex dejaba de alinearse con la
+   fila y sus bordes quedaban montados. El espacio entre botones va con margen. */
 .workspace .row-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .35rem;
+    vertical-align: middle;
+}
+
+.workspace .row-actions > * {
+    vertical-align: middle;
+    margin: .15rem .35rem .15rem 0;
+}
+
+.workspace .row-actions > *:last-child {
+    margin-right: 0;
 }
 
 /* Los botones de ícono de una fila van siempre en un renglón. */
 .workspace .row-actions-inline {
-    flex-wrap: nowrap;
-    align-items: center;
+    white-space: nowrap;
 }
 
 .workspace .table-wrap td button:not(.empleado-link) {

@@ -100,6 +100,11 @@ describe('Sección Salidas', () => {
       expect(fila(1).textContent).toContain('FINALIZADA');
     });
 
+    it('solo ofrece a los empleados de su área (ni otras áreas ni los que no tienen)', async () => {
+      await abrirFormulario();
+      expect(opcionesDe(campo<HTMLSelectElement>(raiz(), '#salida-empleado'))).toEqual(['Selecciona el empleado', 'ANA LOPEZ']);
+    });
+
     it('registra una salida con sus datos y la fecha y hora en que deja el puesto', async () => {
       await abrirFormulario();
       // La fecha y hora de solicitud no se escriben: las toma del sistema.
@@ -240,6 +245,20 @@ describe('Sección Salidas', () => {
       expect(asignar.request.body).toEqual({ IdArea: 101 });
       asignar.flush(null, { status: 204, statusText: 'No Content' });
       expect(llamada(http, 'POST', '/salidas').request.body.IdEmpleado).toBe(4);
+    });
+  });
+
+  describe('área elegida arriba', () => {
+    it('con un área elegida solo ofrece a los de esa área, sin los que no tienen área', async () => {
+      await iniciar(sesion('ADMIN_DEPTO'), salidas, { falta: false, idDepartamento: 10, idsArea: [101], nombre: 'INFORMATICA · Área: DESARROLLO' });
+      await abrirFormulario();
+      expect(opcionesDe(campo<HTMLSelectElement>(raiz(), '#salida-empleado'))).toEqual(['Selecciona el empleado', 'LUIS PAZ']);
+    });
+
+    it('con "Todas las áreas" también ofrece a los que no tienen área', async () => {
+      await iniciar(sesion('ADMIN_DEPTO'), salidas, { falta: false, idDepartamento: 10, idsArea: [100, 101], todasLasAreas: true, nombre: 'INFORMATICA · Todas las áreas' });
+      await abrirFormulario();
+      expect(opcionesDe(campo<HTMLSelectElement>(raiz(), '#salida-empleado'))).toEqual(['Selecciona el empleado', 'ANA LOPEZ', 'LUIS PAZ', 'PEDRO SIN AREA · sin área']);
     });
   });
 

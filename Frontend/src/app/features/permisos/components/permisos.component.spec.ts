@@ -431,8 +431,8 @@ describe('Pantalla de permisos', () => {
     });
 
     it('solo los empleados del área elegida; fecha de solicitud del sistema; "Registrar" bloqueado hasta completar', async () => {
-      // También los del departamento que aún no tienen área, marcados.
-      expect(opcionesDe(campo(modal(), '#permiso-empleado'))).toEqual(['Selecciona el empleado', 'ANA LOPEZ', 'PEDRO SIN AREA · sin área']);
+      // Con un área elegida, solo los de esa área (los que no tienen área salen con "Todas las áreas").
+      expect(opcionesDe(campo(modal(), '#permiso-empleado'))).toEqual(['Selecciona el empleado', 'ANA LOPEZ']);
       const solicitud = campo<HTMLInputElement>(modal(), '#permiso-solicitud');
       expect(solicitud.disabled).toBe(true);
       expect(solicitud.value).toBe(dia());
@@ -453,12 +453,15 @@ describe('Pantalla de permisos', () => {
       expect(boton(modal(), 'Por hora').classList).not.toContain('selected');
     });
 
-    it('al empleado sin área se le asigna la elegida antes de registrar el permiso', async () => {
+    it('con "Todas las áreas", al empleado sin área se le asigna la elegida antes de registrar el permiso', async () => {
+      await clic(fixture, campo(modal(), '.modal-close'));
+      await elegir(fixture, campo(raiz(), 'select[name="areaFilter"]'), 'Todas las áreas');
+      await clic(fixture, boton(raiz(), 'Nuevo permiso'));
+      expect(opcionesDe(campo(modal(), '#permiso-empleado'))).toEqual(['Selecciona el empleado', 'ANA LOPEZ', 'LUIS PAZ', 'PEDRO SIN AREA · sin área']);
       expect(modal().querySelector('#permiso-area-asignar')).toBeNull();
       await elegir(fixture, campo(modal(), '#permiso-empleado'), 'PEDRO SIN AREA');
-      // Con un área elegida arriba es la única posible y queda puesta.
-      expect(opcionesDe(campo(modal(), '#permiso-area-asignar'))).toEqual(['Selecciona el área', 'SOPORTE']);
-      expect(campo<HTMLSelectElement>(modal(), '#permiso-area-asignar').value).not.toBe('0: 0');
+      expect(opcionesDe(campo(modal(), '#permiso-area-asignar'))).toEqual(['Selecciona el área', 'SOPORTE', 'DESARROLLO']);
+      await elegir(fixture, campo(modal(), '#permiso-area-asignar'), 'SOPORTE');
       await escribir(fixture, campo(modal(), '#permiso-nopago'), '4004');
       await escribir(fixture, campo(modal(), '#permiso-motivo'), 'cita');
       await escribir(fixture, campo(modal(), '#dia-inicio'), dia(3));

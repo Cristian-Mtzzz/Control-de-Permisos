@@ -245,7 +245,13 @@ export class SalidasComponent implements OnInit {
     const { idDepartamento, idsArea } = this.alcance();
     const areas = idsArea === null ? null : new Set(idsArea);
     const disponibles = this.empleados().filter((empleado) =>
-      (empleado.IdArea === null ? this.modificaRegistros : areas === null || areas.has(empleado.IdArea))
+      // El jefe solo a los de su área; los demás, los del área elegida arriba y, con "Todas las
+      // áreas" y si manejan personal (no la secretaría), también a los que aún no tienen área.
+      (this.nivel === 'JEFE'
+        ? empleado.IdArea !== null && empleado.IdArea === this.sesion().IdArea
+        : empleado.IdArea === null
+          ? this.modificaRegistros && (idsArea === null || this.alcance().todasLasAreas === true)
+          : areas === null || areas.has(empleado.IdArea))
       && (idDepartamento === 0 || empleado.IdDepartamento === idDepartamento));
     const salida = this.salidas.find((item) => item.IdSalida === this.editingId);
     if (!salida || disponibles.some((empleado) => empleado.IdEmpleado === salida.IdEmpleado)) return disponibles;
